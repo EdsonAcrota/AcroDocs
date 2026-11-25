@@ -13,6 +13,7 @@ import {
   nombreEjecutor, validarEjecutor,
 } from "../lib/store.js";
 import { diasEntre } from "../lib/fechas.js";
+import { faltantes, estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
 import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
 import {
   guardarArchivo, descargarArchivo, descargarComoZip, eliminarArchivo, formatearTamano, iconoArchivo,
@@ -67,37 +68,6 @@ const MENSAJE_SIN_PERMISO = "No tienes permiso para esta acción.";
 
 const claseEstado = (estado) =>
   estado === "Completado" ? "verde" : estado === "Observado" ? "rojo" : estado === "En revisión" ? "ambar" : "gris";
-
-const estadoVencimiento = (tarea) => {
-  if (!tarea?.fecha_limite) return "sin-plazo";
-  if (tarea.estado === "Completado" || tarea.estado === "No aplica") return "sin-plazo";
-  const dias = diasEntre(hoyISO(), tarea.fecha_limite);
-  if (dias < 0) return "vencido";
-  if (dias <= 7) return "por-vencer";
-  return "vigente";
-};
-
-const textoVencimiento = (tarea) => {
-  if (!tarea?.fecha_limite) return "Sin plazo";
-  if (tarea.estado === "Completado") return "Cumplido";
-  if (tarea.estado === "No aplica") return "No aplica";
-  const dias = diasEntre(hoyISO(), tarea.fecha_limite);
-  if (dias < 0) return `Vencido hace ${Math.abs(dias)} día(s)`;
-  if (dias === 0) return "Vence hoy";
-  return `Vence en ${dias} día(s)`;
-};
-
-const faltantes = (tarea) =>
-  (tarea.docsRequeridos || []).filter(
-    (req) => !(tarea.documentos || []).some((doc) => doc.tipoDoc === req)
-  );
-
-const silencioProducido = (tarea) =>
-  Boolean(tarea.silencioPositivo) &&
-  tarea.estado !== "Completado" &&
-  tarea.estado !== "No aplica" &&
-  Boolean(tarea.fecha_limite) &&
-  diasEntre(hoyISO(), tarea.fecha_limite) < 0;
 
 export default function TramiteDetalle() {
   const { id } = useParams();
