@@ -4,7 +4,6 @@ import { descargarTexto } from "../lib/archivos.js";
 import {
   tipoDeAmbito, completarPlantilla, recorrerPlantillas, renumerarHitos,
   siguienteCodigoEtapa, siguienteCodigoSeccion, claveUnica, moverHitoASeccion, CLASES_HITO,
-  generarPasosEnCatalogo, AREAS_ENTIDAD, ROTULO_AREA_ENTIDAD,
 } from "../lib/catalogo.js";
 import EditorPlantilla from "../components/EditorPlantilla.jsx";
 
@@ -55,11 +54,6 @@ export default function Catalogo() {
   const [edicion, setEdicion] = useState(null);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState("");
-  const [generar, setGenerar] = useState({
-    responsableRevision: "supervision",
-    areaEntidad: "gerencia_municipal",
-    soloSinPasos: true,
-  });
 
   const sucio = JSON.stringify(borrador) !== guardado;
   const esArbol = pestana === "obra" || pestana === "consultoria";
@@ -128,17 +122,6 @@ export default function Catalogo() {
     } catch (e) {
       setError(e.message || "No se pudo restaurar.");
     }
-  };
-
-  // Genera la secuencia documental en todas las plantillas. No guarda por sí
-  // mismo: queda como borrador para revisar y luego pulsar "Guardar cambios".
-  const generarWorkflows = () => {
-    if (!generar.soloSinPasos && !window.confirm("¿Reemplazar los pasos actuales de TODAS las plantillas por el workflow estándar?")) return;
-    const copia = copiar(borrador);
-    const n = generarPasosEnCatalogo(copia, generar);
-    setBorrador(copia);
-    setAviso(`Workflow generado en ${n} plantilla(s). Los contratos nuevos lo recibirán cuando guardes; los existentes no se tocan.`);
-    setError("");
   };
 
   // ---------- edición del árbol ----------
@@ -305,41 +288,6 @@ export default function Catalogo() {
         </div>
         <div className="ref">Sirve para pasar tus definiciones de un dispositivo a otro, por ejemplo de la PC al celular. Se exporta el catálogo guardado; al importar, el archivo se carga como borrador y no cambia nada hasta que guardes.</div>
       </details>
-      {editable && (
-        <details className="ejecutor-detalle">
-          <summary>Generar workflows de trámite</summary>
-          <div className="grid-form" style={{ marginTop: 10 }}>
-            <label className="campo-grupo">
-              <span className="campo">Conformidad a cargo de</span>
-              <select value={generar.responsableRevision} onChange={(e) => setGenerar({ ...generar, responsableRevision: e.target.value })}>
-                <option value="supervision">Supervisión</option>
-                <option value="entidad">Entidad</option>
-              </select>
-            </label>
-            <label className="campo-grupo">
-              <span className="campo">Área de la entidad</span>
-              <select value={generar.areaEntidad} onChange={(e) => setGenerar({ ...generar, areaEntidad: e.target.value })}>
-                {AREAS_ENTIDAD.map((a) => <option key={a} value={a}>{ROTULO_AREA_ENTIDAD[a]}</option>)}
-              </select>
-            </label>
-            <label className="campo-grupo">
-              <span className="campo">Alcance</span>
-              <select value={generar.soloSinPasos ? "sin" : "todas"} onChange={(e) => setGenerar({ ...generar, soloSinPasos: e.target.value === "sin" })}>
-                <option value="sin">Solo plantillas sin pasos</option>
-                <option value="todas">Todas (reemplaza los pasos)</option>
-              </select>
-            </label>
-          </div>
-          <div className="chips" style={{ margin: "10px 0" }}>
-            <button type="button" className="btn primario" onClick={generarWorkflows}>Generar workflows</button>
-          </div>
-          <div className="ref">
-            Secuencia: asiento → solicitud → opinión supervisor de obra → opinión Infraestructura → opinión Supervisión de Planta → opinión Asesoría Legal → emisión de resolución (silencio positivo) → notificación → archivo.
-            Las observaciones y su levantamiento se registran como movimientos sobre el paso observado, con plazo de 5 días hábiles y avisos 5/3/1.
-            La entidad puede ser Infraestructura, Planta, Asesoría Legal o Gerencia Municipal.
-          </div>
-        </details>
-      )}
       <details className="ejecutor-detalle">
         <summary>Tipos de hito</summary>
         <div style={{ marginTop: 10 }}>

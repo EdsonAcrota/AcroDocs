@@ -11,6 +11,8 @@ import {
   CLASES_HITO,
   normalizarPasos,
   pasoNuevo,
+  AREAS_ENTIDAD,
+  ROTULO_AREA_ENTIDAD,
 } from "./catalogo.js";
 import { FERIADOS_2026 } from "./fechas.js";
 import { instanciarPasos } from "./flujo.js";
@@ -261,5 +263,22 @@ describe("pasos con base legal", () => {
     expect(sin).toMatchObject({ norma: "", nota: "" });
     expect(pasoNuevo()).toMatchObject({ norma: "", nota: "" });
     expect(instanciarPasos([con])[0]).toMatchObject({ norma: "Reglamento, art. 200" });
+  });
+});
+
+describe("área de la entidad en un paso", () => {
+  it("solo la entidad puede tenerla y debe ser una de las cuatro", () => {
+    const [sinArea] = normalizarPasos([{ clave: "a", nombre: "A", responsable: "contratista", area: "asesoria_legal" }]);
+    expect(sinArea.area).toBe("");
+
+    const [conArea] = normalizarPasos([{ clave: "b", nombre: "B", responsable: "entidad", area: "opinion_infraestructura" }]);
+    expect(conArea.area).toBe("opinion_infraestructura");
+
+    const [invalida] = normalizarPasos([{ clave: "c", nombre: "C", responsable: "entidad", area: "otra" }]);
+    expect(invalida.area).toBe("");
+
+    expect(AREAS_ENTIDAD.map((a) => ROTULO_AREA_ENTIDAD[a])).toEqual([
+      "Opinión de Infraestructura", "Supervisión de Planta", "Asesoría Legal", "Gerencia Municipal",
+    ]);
   });
 });

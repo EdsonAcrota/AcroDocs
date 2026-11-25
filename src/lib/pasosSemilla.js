@@ -105,58 +105,5 @@ export const PASOS_SEMILLA = {
   "2.3.3": INFORME_MENSUAL,
 };
 
-// Workflow documental común, derivado de Laserfiche: inicio → solicitud →
-// conformidad → pronunciamiento → notificación → archivo. Las observaciones y su
-// levantamiento no son pasos: son movimientos sobre el paso que observó, con
-// `plazoLevantamiento` y retorno automático a ese paso (§5.9).
-export const generarPasosWorkflow = (opciones = {}) => {
-  const diasOpinion = (opciones.diasOpinion ?? opciones.diasRevision) || 0;
-  const diasResolucion = (opciones.diasResolucion ?? opciones.diasPronunciamiento) || 0;
-  const plazoDias = opciones.plazoDias || 0;
-  const habiles = opciones.plazoHabiles !== false;
-  const verificado = Boolean(opciones.verificado);
-  return [
-    paso("inicio", "Asiento de inicio (hito o causal)", "contratista", "asiento"),
-    paso("solicitud", "Presentar solicitud y documento requerido", "contratista", "presentacion", {
-      dias: plazoDias,
-      habiles,
-      desde: "inicio",
-      verificado,
-    }),
-    paso("opinion_supervisor", "Opinión del supervisor de obra", "supervision", "respuesta", {
-      dias: diasOpinion,
-      desde: "solicitud",
-    }),
-    paso("opinion_infraestructura", "Opinión de Infraestructura", "entidad", "respuesta", {
-      area: "opinion_infraestructura",
-      dias: diasOpinion,
-      desde: "opinion_supervisor",
-    }),
-    paso("opinion_planta", "Opinión de Supervisión de Planta", "entidad", "respuesta", {
-      area: "supervision_planta",
-      dias: diasOpinion,
-      desde: "opinion_infraestructura",
-    }),
-    paso("opinion_legal", "Opinión de Asesoría Legal", "entidad", "respuesta", {
-      area: "asesoria_legal",
-      dias: diasOpinion,
-      desde: "opinion_planta",
-    }),
-    paso("resolucion", "Emisión de resolución de la entidad", "entidad", "respuesta", {
-      area: "gerencia_municipal",
-      dias: diasResolucion,
-      desde: "opinion_legal",
-      alVencer: "silencio_positivo",
-    }),
-    paso("notificacion", "Notificación al contratista", "entidad", "otro", {
-      area: "gerencia_municipal",
-      desde: "resolucion",
-    }),
-    paso("archivar", "Archivar y dar por cumplido el hito", "supervision", "otro", {
-      desde: "notificacion",
-    }),
-  ];
-};
-
 // Copia profunda de los pasos semilla de una plantilla, o [] si no tiene.
 export const pasosSemillaDe = (clave) => JSON.parse(JSON.stringify(PASOS_SEMILLA[clave] || []));

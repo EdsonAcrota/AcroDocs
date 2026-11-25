@@ -139,21 +139,10 @@ Paso                              Quién        Plazo          Día      Vence  
 - **Observaciones:** en los pasos de supervisión y entidad aparece **“Observado”**, con el mismo registro mínimo. El contratista las levanta desde la fila **“Subsanar observaciones”** (con su propio plazo) y el trámite vuelve al paso que observó. Se cuenta cada ronda y cada observación queda a la vista bajo su paso.
 - **Se puede registrar un paso fuera de orden**; los pasos saltados quedan “sin respuesta”.
 - **Anular** un movimiento nunca lo borra: queda tachado con su motivo, el flujo se recalcula y se anota en el historial.
-- El **estado del hito lo determinan los pasos**. Solo se puede dar por “No aplica” o reabrir.
+- El **estado del hito lo determinan los pasos** que se registran; no hay un selector manual.
 - **Silencio positivo:** si vence el plazo de la entidad para pronunciarse, el sistema **solo avisa** (“Posible aprobación por silencio”, con la fecha). Tú decides y pulsas **“Registrar aprobación por silencio”**; si la entidad responde tarde, su respuesta igual se registra.
 
 Los hitos que ya existían no reciben pasos solos: en su ficha aparece **“Activar seguimiento por pasos”** cuando el catálogo define pasos para ellos.
-
-El catálogo trae además el generador **“Generar workflows de trámite”**. Aplica a todas las plantillas la secuencia:
-
-```text
-Inicio (hito/causal) → Asiento → Presentar solicitud
-→ Opinión supervisor de obra → Opinión Infraestructura → Opinión Supervisión de Planta
-→ Opinión Asesoría Legal → Emisión de resolución (silencio positivo)
-→ Notificación → Archivar y dar por cumplido
-```
-
-Puedes elegir si la conformidad la da la supervisión o la entidad y qué área de la entidad interviene: **Opinión de Infraestructura, Supervisión de Planta, Asesoría Legal o Gerencia Municipal**. Las observaciones y su levantamiento se registran como movimientos sobre el paso observado (ronda con retorno al mismo paso), con plazo de 5 días hábiles y avisos 5/3/1. Al completarse el último paso, el hito queda Completado y sus trámites internos se archivan automáticamente. El generador deja el catálogo como borrador: los contratos nuevos reciben el workflow cuando guardes; los existentes no se tocan.
 
 ### Alertas del Panel
 

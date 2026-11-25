@@ -5,7 +5,7 @@
 
 import { hoy, sumarDias, sumarHabiles } from "./fechas.js";
 import { instanciarPasos } from "./flujo.js";
-import { pasosSemillaDe, generarPasosWorkflow, AREAS_ENTIDAD } from "./pasosSemilla.js";
+import { pasosSemillaDe, AREAS_ENTIDAD } from "./pasosSemilla.js";
 
 const uid = () =>
   (typeof crypto !== "undefined" && crypto.randomUUID)
@@ -633,31 +633,6 @@ export const recorrerPlantillas = (catalogo, fn) => {
       fn({ tipo: "opcional", ambito, lista: catalogo.opcionales[ambito], plantilla });
     }
   }
-};
-
-// Genera el workflow documental en todas las plantillas del catálogo (o solo en
-// las que aún no tienen pasos). Las plantillas editadas por el usuario se
-// respetan cuando `soloSinPasos` es true. Devuelve cuántas se actualizaron.
-export const generarPasosEnCatalogo = (catalogo, opciones = {}) => {
-  let generados = 0;
-  const levantamiento = opciones.levantamiento || { dias: 5, habiles: true };
-  recorrerPlantillas(catalogo, ({ plantilla }) => {
-    if (opciones.soloSinPasos && plantilla.pasos?.length) return;
-    plantilla.pasos = generarPasosWorkflow({
-      plazoDias: plantilla.plazoDias || 0,
-      plazoHabiles: plantilla.plazoHabiles !== false,
-      verificado: plantilla.verificado === true,
-      responsableRevision: opciones.responsableRevision || "supervision",
-      areaEntidad: opciones.areaEntidad || "gerencia_municipal",
-      diasPronunciamiento: plantilla.silencioPositivo ? plantilla.diasSilencio || 0 : 0,
-    });
-    plantilla.plazoLevantamiento = {
-      dias: Math.max(0, Number(levantamiento.dias) || 0),
-      habiles: levantamiento.habiles !== false,
-    };
-    generados += 1;
-  });
-  return generados;
 };
 
 // Ubica las plantillas de una clave. Acepta las claves antiguas de
