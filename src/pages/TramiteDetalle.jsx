@@ -1478,6 +1478,8 @@ export default function TramiteDetalle() {
               {errorArchivo && <div className="alerta">{errorArchivo}</div>}
 
               <React.Fragment key={tarea.id}>
+              {/* Un trámite con pasos ya muestra plazo, vencimiento y norma en su tabla de pasos. */}
+              {!tarea.pasos?.length && (
               <Plegable titulo="Norma y plazos" resumen={textoVencimiento(tarea)} recordar="hito-norma">
                 <div className={`plazo-caja ${estadoVencimiento(tarea)}`}>
                   <div>
@@ -1505,6 +1507,7 @@ export default function TramiteDetalle() {
                   </div>
                 </div>
               </Plegable>
+              )}
 
               <TablaPasos item={tarea} permiso={permiso} onCambio={recargar} />
 
