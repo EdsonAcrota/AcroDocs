@@ -13,7 +13,6 @@
 
 /* ---------- Tabla de pasos ---------- */
 .pasos-tramite .pasos-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.pasos-tramite h4 { margin: 0; font-size: 14.5px; color: var(--ink); }
 .pasos-tramite .alerta, .pasos-tramite .nota-info { margin: 8px 0; }
 .paso-nombre { display: flex; align-items: flex-start; gap: 6px; }
 .paso-nombre strong { flex: 1 1 auto; min-width: 0; }
