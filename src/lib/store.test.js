@@ -867,6 +867,31 @@ describe("versiones de documentos", () => {
     expect(actual.versiones.map((v) => v.archivoId)).toEqual(["arch-1", "arch-2"]);
   });
 
+  it("agregarVersionDocumento agrega el archivo nuevo sin tocar el anterior y numera las versiones", () => {
+    const { item, doc } = conDocumentoCargado("jefe");
+    const antes = JSON.stringify(docsDe(item.id)[0]);
+    const v2 = store.agregarVersionDocumento(item.id, doc.id, meta(2, { nombre: "Contrato (v2).pdf" }));
+    const v3 = store.agregarVersionDocumento(item.id, v2.id, meta(3, { nombre: "Contrato (v3).pdf" }));
+
+    const docs = docsDe(item.id);
+    expect(docs.map((d) => d.archivoId)).toEqual(["arch-1", "arch-2", "arch-3"]);
+    expect(JSON.stringify(docs[0])).toBe(antes); // el primero queda intacto y a la vista
+    expect(docs[1]).toMatchObject({ tipoDoc: "Contrato", versionDe: doc.id, version: 2 });
+    expect(v3).toMatchObject({ versionDe: doc.id, version: 3 }); // desde la v2 sigue la misma serie
+    expect(eliminarArchivo).not.toHaveBeenCalled();
+    expect(store.listarHistorial({ tramiteId: "t-001" })[0].detalle).toContain("nueva versión 3");
+  });
+
+  it("agregarVersionDocumento exige reemplazar y que el documento exista", () => {
+    const { item, doc } = conDocumentoCargado("asis_tec"); // puede subir, pero no reemplazar
+    expect(() => store.agregarVersionDocumento(item.id, doc.id, meta(2))).toThrow(MENSAJE_PERMISO);
+    expect(docsDe(item.id)).toHaveLength(1);
+    store.logout();
+    entrar("jefe");
+    expect(() => store.agregarVersionDocumento(item.id, "no-existe", meta(2))).toThrow("El documento no existe.");
+    expect(() => store.agregarVersionDocumento(item.id, doc.id, { nombre: "x.pdf" })).toThrow("Falta el archivo de la nueva versión.");
+  });
+
   it("asis_tec puede agregarDocumento a un documento ya cargado sin tocar el anterior", () => {
     const { item, doc } = conDocumentoCargado("asis_tec");
     const antes = JSON.stringify(docsDe(item.id)[0]);
@@ -1847,5 +1872,51 @@ describe("mesa de partes", () => {
     entrar("gerente");
     expect(store.eliminarCargo(cargo.id)).toBe(true);
     expect(store.listarCargos()).toHaveLength(0);
+  });
+});
+
+describe("requisitos que no corresponden", () => {
+  it("«No corresponde» da el requisito por cumplido, no se puede con archivos ni sin permiso, y se puede volver a exigir", () => {
+    entrar("gerente");
+    const item = store.listItems("t-001").find((i) => (i.docsRequeridos || []).length >= 2);
+    const [primero, segundo] = item.docsRequeridos;
+    const pendientes = () => store.resumenTramite("t-001").requisitosPendientes;
+    const antes = pendientes();
+
+    store.marcarRequisitoNoCorresponde(item.id, primero);
+    expect(pendientes()).toBe(antes - 1);
+    expect(store.getItem(item.id).docsNoCorresponde).toEqual([primero]);
+    expect(store.listarHistorial({ tramiteId: "t-001" }).some((h) => h.detalle.includes("No corresponde"))).toBe(true);
+
+    store.agregarDocumento(item.id, { id: "a1", archivoId: "a1", nombre: "x.pdf", tipoDoc: segundo, fecha: "2026-06-01", tamano: 1 });
+    expect(pendientes()).toBe(antes - 2);
+    expect(() => store.marcarRequisitoNoCorresponde(item.id, segundo)).toThrow("ya tiene archivos");
+
+    store.logout();
+    entrar("consulta");
+    expect(() => store.marcarRequisitoNoCorresponde(item.id, primero, false)).toThrow("No tienes permiso");
+
+    store.logout();
+    entrar("gerente");
+    store.marcarRequisitoNoCorresponde(item.id, primero, false);
+    expect(store.getItem(item.id).docsNoCorresponde).toEqual([]);
+    expect(pendientes()).toBe(antes - 1);
+  });
+});
+
+describe("iniciar trámites", () => {
+  it("quien registra movimientos (residente) puede iniciar un trámite en su contrato; solo consulta no", () => {
+    entrar("residente"); // solo ve t-001
+    const hito = store.listItems("t-001")[0];
+    const proc = store.crearProcedimiento({ tramiteId: "t-001", hitoId: hito.id, nombre: "Carta de inicio" });
+    expect(proc).toMatchObject({ tramiteId: "t-001", hitoId: hito.id, nombre: "Carta de inicio" });
+    expect(store.listProcedimientos("t-001")).toHaveLength(1);
+    // Y puede registrar su flujo: movimientos en el trámite.
+    store.agregarMovimientoProcedimiento(proc.id, { fecha: "2026-06-02", tipo: "Presentado", nota: "Entregado en mesa de partes" });
+    expect(store.getProcedimiento(proc.id).movimientos).toHaveLength(1);
+
+    store.logout();
+    entrar("consulta");
+    expect(() => store.crearProcedimiento({ tramiteId: "t-001", hitoId: hito.id })).toThrow("No tienes permiso");
   });
 });

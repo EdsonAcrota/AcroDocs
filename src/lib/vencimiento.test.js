@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { faltantes, estadoVencimiento, textoVencimiento, silencioProducido } from "./vencimiento.js";
+import { estadoVencimiento, textoVencimiento, silencioProducido } from "./vencimiento.js";
 
 const HOY = "2026-11-24";
 const hito = (extra) => ({ estado: "Pendiente", ...extra });
@@ -19,8 +19,7 @@ describe("vencimiento", () => {
     expect(textoVencimiento(hito({ estado: "Completado", fecha_limite: "2026-11-19" }), HOY)).toBe("Cumplido");
     expect(textoVencimiento(hito({}), HOY)).toBe("Sin plazo");
   });
-  it("lista los requisitos sin archivo y detecta el silencio positivo", () => {
-    expect(faltantes({ docsRequeridos: ["A", "B"], documentos: [{ tipoDoc: "A" }] })).toEqual(["B"]);
+  it("detecta el silencio positivo", () => {
     expect(silencioProducido(hito({ silencioPositivo: true, fecha_limite: "2026-11-19" }), HOY)).toBe(true);
     expect(silencioProducido(hito({ silencioPositivo: true, fecha_limite: "2026-11-19", estado: "Completado" }), HOY)).toBe(false);
   });

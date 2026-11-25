@@ -44,9 +44,11 @@ Hay nueve roles. La matriz de permisos se edita en **Configuración → Usuarios
 | `legal@acrodocs.local` | `legal123` | Asesor legal |
 | `consulta@acrodocs.local` | `consulta123` | Solo consulta |
 
-Los **asistentes** (técnico y administrativo) pueden subir documentos y registrar movimientos, pero **no pueden borrar** documentos, hitos ni contratos. Para corregir un archivo equivocado se sube una **nueva versión**: la anterior se conserva y se puede descargar.
+Los **asistentes** (técnico y administrativo) pueden subir documentos y registrar movimientos, pero **no pueden borrar** documentos, hitos ni contratos. Para corregir un archivo equivocado se sube una **nueva versión**: se agrega como un archivo adicional del mismo documento («versión 2», «versión 3»…) y el anterior se queda en la lista, sin reemplazarse ni ocultarse.
 
-Los permisos son: ver todos los contratos, crear, editar y eliminar contratos, cambiar estado de hitos, agregar hitos y trámites, modificar plazos, eliminar hitos, subir, descargar, reemplazar y eliminar documentos, registrar y corregir movimientos, recibir alertas, editar el catálogo, configurar feriados, gestionar usuarios y descargar respaldos. Los de eliminar aparecen en rojo en la matriz.
+En el detalle de cada hito, la información está en **cuadros que se contraen y se expanden** (estado y responsable, norma y plazos, seguimiento por pasos, trámites, documentos requeridos, otros documentos y, al final, el catálogo con sus botones de editar y actualizar). El navegador recuerda cómo dejaste cada cuadro. La tarjeta de alertas del Panel también se contrae.
+
+Los permisos son: ver todos los contratos, crear, editar y eliminar contratos, cambiar estado de hitos, agregar hitos, modificar plazos, eliminar hitos, subir, descargar, reemplazar y eliminar documentos, iniciar trámites y registrar movimientos y cargos, corregir movimientos, recibir alertas, editar el catálogo, configurar feriados, gestionar usuarios y descargar respaldos. Los de eliminar aparecen en rojo en la matriz.
 
 Cada eliminación, anulación, reemplazo y cambio de catálogo, permisos o usuarios queda en el **Historial** (del contrato y de Configuración), con quién y cuándo.
 
@@ -182,6 +184,8 @@ Los cambios se guardan con un solo botón y se aplican **solo a los contratos nu
 - Feriados configurables para el cálculo de plazos en días hábiles.
 - Descarga de archivos por hito, del expediente completo y de todo en un ZIP; respaldo JSON desde Configuración (solo con permiso).
 - Impresión del expediente desde el navegador.
+- Documentos requeridos del hito: si uno no corresponde al contrato, **No corresponde** (con el permiso de estado) lo da por cumplido sin archivo y deja de contar como pendiente; **Volver a exigir** lo revierte. Queda en el historial. Cada requisito lleva una barra de color (verde cargado, ámbar pendiente, azul no corresponde) y sus archivos van dentro, en cajas aparte.
+- Visor de archivos: el botón **Ver** (junto a «Descargar», con el permiso `descargar`) abre PDF e imágenes dentro de la app, con zoom, «Ajustar al ancho», pellizco y páginas; en celular ocupa toda la pantalla. El PDF se dibuja con pdf.js, que se descarga solo al abrir un PDF, y solo se dibujan las páginas visibles para no agotar la memoria (PDF de hasta 30 MB). Word, Excel y otros formatos no tienen vista previa: se descargan.
 
 ## Reiniciar el demo
 
@@ -288,9 +292,13 @@ src/
   lib/archivos.js            guardar, descargar y eliminar archivos (IndexedDB en local, Drive en la nube)
   lib/drive.js               cliente de /api/archivos: subida directa a Google, plan B por trozos, descarga por trozos
   lib/imagen.js              reduce las fotos del celular (≤ 1600 px, JPEG) antes de subirlas
+  lib/requisitos.js          requisitos del hito: cargado, pendiente o «No corresponde»
+  lib/visor.js               qué visor usa cada archivo, tope de píxeles por página y estado del visor abierto
+  lib/lienzo.js              motor del visor: páginas con zoom, pellizco y dibujo perezoso
+  lib/pdfRender.js           pdf.js (import() dinámico); fuentes y .wasm de pdf.js se sirven desde /pdfjs/ (vite.config.js)
   lib/supabase.js            cliente de Supabase y bandera de modo nube
   lib/nube.js                carga, diferencias por id, guardado y alta de usuarios en la nube
-  components/                línea de tiempo, usuarios y permisos, editor de plantilla, historial
+  components/                línea de tiempo, usuarios y permisos, editor de plantilla, historial, visor de archivos
   pages/                     Login, Panel, Tramites, TramiteDetalle, Catalogo, Configuracion
 api/                         health, usuarios y archivos (funciones serverless de Vercel); _drive.js es el cliente de Drive
 scripts/google-token.mjs     obtiene el token de actualización de Google (se usa una sola vez)

@@ -7,6 +7,7 @@ import { filasDePasos, tipoMovimientoDePaso, guardarRegistroMinimo } from "../li
 import { guardarArchivo, eliminarArchivo, descargarArchivo } from "../lib/archivos.js";
 import { Tablero, FilaTablero } from "./tablero/index.js";
 import RegistroMinimo from "./RegistroMinimo.jsx";
+import Plegable from "./Plegable.jsx";
 import "./tabla-pasos.css";
 
 const COLUMNAS = "minmax(0,2.2fr) 92px 76px 66px 92px minmax(0,1.5fr) 92px 88px";
@@ -41,16 +42,13 @@ export default function TablaPasos({ item, permiso, onCambio }) {
   if (!flujo) {
     if (!permiso.estado || !pasosDisponibles(item.id)) return null;
     return (
-      <div className="catalogo-hito">
-        <div className="catalogo-hito-cab">
-          <div>
-            <h4>Seguimiento por pasos</h4>
-            <span className="ref">Este trámite se puede seguir paso a paso: contratista, supervisión y entidad (infraestructura, planta, legal y gerencia), cada uno con su plazo.</span>
-          </div>
+      <Plegable titulo="Seguimiento por pasos" resumen="No activado" abierto recordar="hito-pasos">
+        <p className="plegable-sub">Este trámite se puede seguir paso a paso: contratista, supervisión y entidad (infraestructura, planta, legal y gerencia), cada uno con su plazo.</p>
+        <div className="chips" style={{ marginBottom: 8 }}>
           <button type="button" className="btn mini" onClick={() => intentar(() => activarPasos(item.id))}>Activar seguimiento por pasos</button>
         </div>
         {error && <div className="alerta" style={{ marginTop: 8 }}>{error}</div>}
-      </div>
+      </Plegable>
     );
   }
 
@@ -60,6 +58,10 @@ export default function TablaPasos({ item, permiso, onCambio }) {
   const filaObservada = filas.find((f) => f.observado) || null;
   const hechos = flujo.pasos.filter((p) => p.estado === "cumplido").length;
   const pasoActual = flujo.actual >= 0 ? flujo.pasos[flujo.actual] : null;
+  // Lo que se ve con la sección contraída.
+  const resumen = flujo.estado === "Completado"
+    ? "Todos los pasos cumplidos"
+    : `A cargo de: ${filaActual?.quien || "—"} · ${hechos} de ${flujo.pasos.length} pasos${flujo.ciclo > 0 ? ` · Observación ${flujo.ciclo}` : ""}`;
 
   const abrir = (fila, accion) => setFormulario({
     clave: fila.clave,
@@ -101,9 +103,8 @@ export default function TablaPasos({ item, permiso, onCambio }) {
   const descargar = (archivo) => descargarArchivo(archivo.id, archivo.nombre).catch((e) => setError(e.message));
 
   return (
-    <div className="catalogo-hito pasos-tramite">
+    <Plegable titulo="Pasos del trámite" resumen={resumen} abierto recordar="hito-pasos" className="pasos-tramite">
       <div className="pasos-cab">
-        <h4>Pasos del trámite</h4>
         <div className="chips">
           <span className="badge azul">
             {flujo.estado === "Completado" ? "Todos los pasos cumplidos" : `A cargo de: ${filaActual?.quien || "—"}`}
@@ -212,6 +213,6 @@ export default function TablaPasos({ item, permiso, onCambio }) {
           </React.Fragment>
         ))}
       </Tablero>
-    </div>
+    </Plegable>
   );
 }

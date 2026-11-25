@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useParams, Link, useSearchParams, useNavigate } from "react-router-dom";
 import {
-  getTramite, updateTramite, deleteTramite, listItems, updateItem, addItem, removeItem,
-  agregarDocumento, reemplazarDocumento, eliminarDocumento, puede,
+  getTramite, updateTramite, deleteTramite, listItems, updateItem, addItem, removeItem, marcarRequisitoNoCorresponde,
+  agregarDocumento, agregarVersionDocumento, siguienteVersion, eliminarDocumento, puede,
   addTareaEventual, listarEventuales, listarHitosOpcionales, addHitoOpcional,
   agregarPeriodo, getConfigFianzas, guardarConfigFianzas, guardarPlantilla,
   actualizarCatalogoPorClave, agregarCatalogoHito, moverItem, hoyISO, flujoDeItem,
@@ -13,7 +13,8 @@ import {
   nombreEjecutor, validarEjecutor,
 } from "../lib/store.js";
 import { diasEntre } from "../lib/fechas.js";
-import { faltantes, estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
+import { estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
+import { avanceRequisitos, estadoRequisito, faltantes } from "../lib/requisitos.js";
 import { colorEstadoHito, colorEstadoContrato, colorDeGrupo } from "../lib/estados.js";
 import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
 import { resumenDeTramite } from "../lib/pasosTabla.js";
@@ -25,6 +26,8 @@ import {
 import HistorialLista from "../components/HistorialLista.jsx";
 import EjecutorForm from "../components/EjecutorForm.jsx";
 import TablaPasos from "../components/TablaPasos.jsx";
+import { BotonVer } from "../components/VisorArchivo.jsx";
+import Plegable from "../components/Plegable.jsx";
 import SubirArchivo, { TomarFoto } from "../components/SubirArchivo.jsx";
 
 const ROTULO_TIPO_CATALOGO = { hito: "hito de catálogo", recurrente: "hito recurrente", eventual: "hito eventual", opcional: "hito opcional" };
@@ -62,6 +65,14 @@ const fechaHora = (iso) => {
   return d.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" });
 };
 
+// "Carta.pdf" -> "Carta (v2).pdf": cada versión nueva es un archivo aparte y su nombre las distingue.
+const nombreConVersion = (nombre, numero) => {
+  const punto = nombre.lastIndexOf(".");
+  const base = punto > 0 ? nombre.slice(0, punto) : nombre;
+  const extension = punto > 0 ? nombre.slice(punto) : "";
+  return `${base} (v${numero})${extension}`;
+};
+
 // Nombre con el que se descarga una versión anterior: el del documento más
 // "(versión N)", para que no choque con el archivo vigente en la carpeta de descargas.
 const nombreDeVersion = (doc, version, numero) => {
@@ -90,6 +101,8 @@ export default function TramiteDetalle() {
     ),
     [id]
   );
+  // Iniciar un trámite lo puede hacer quien registra movimientos (o quien agrega hitos).
+  const puedeIniciarTramite = Boolean(permiso.registrar || permiso.agregar);
   const [tramite, setTramite] = useState(getTramite(id));
   const [errorTramite, setErrorTramite] = useState("");
   const [items, setItems] = useState(listItems(id));
@@ -163,6 +176,12 @@ export default function TramiteDetalle() {
   const procedimientosDelHito = useMemo(
     () => (tarea ? procedimientos.filter((p) => p.hitoId === tarea.id) : []),
     [procedimientos, tarea]
+  );
+
+  // Archivos que no corresponden a ningún requisito de la lista.
+  const otrosDocumentos = useMemo(
+    () => (tarea ? (tarea.documentos || []).filter((d) => !(tarea.docsRequeridos || []).includes(d.tipoDoc)) : []),
+    [tarea]
   );
 
   const resumen = useMemo(() => {
@@ -378,7 +397,7 @@ export default function TramiteDetalle() {
 
   const guardarProcedimiento = (e) => {
     e.preventDefault();
-    if (!permiso.agregar) return;
+    if (!puedeIniciarTramite) return;
     try {
       const creado = crearProcedimiento({ ...procForm, tramiteId: id });
       recargar();
@@ -512,6 +531,7 @@ export default function TramiteDetalle() {
   const actualizarDocumentos = (docs, cumplimiento) => {
     if (!tarea) return;
     const cambios = { docsRequeridos: docs };
+    if ((tarea.docsNoCorresponde || []).length) cambios.docsNoCorresponde = tarea.docsNoCorresponde.filter((r) => docs.includes(r));
     if (cumplimiento !== undefined) cambios.docCumplimiento = cumplimiento;
     updateItem(tarea.id, cambios);
     if (tarea.clavePlantilla) {
@@ -522,6 +542,21 @@ export default function TramiteDetalle() {
     }
     recargar();
   };
+
+  const alternarNoCorresponde = (requisito, noCorresponde) => {
+    if (!tarea || !permiso.estado) return;
+    try {
+      marcarRequisitoNoCorresponde(tarea.id, requisito, noCorresponde);
+      setErrorArchivo("");
+    } catch (error) {
+      setErrorArchivo(error?.message || "No se pudo guardar el cambio.");
+    }
+    recargar();
+  };
+
+  const botonNoCorresponde = (requisito) => (
+    <button type="button" className="btn mini btn-no-corresponde" title="Este documento no corresponde a este contrato; se da por cumplido" onClick={() => alternarNoCorresponde(requisito, true)}>No corresponde</button>
+  );
 
   const moverDocumento = (index, direccion) => {
     if (!tarea || !permiso.catalogo) return;
@@ -763,8 +798,8 @@ export default function TramiteDetalle() {
     }
   };
 
-  // Sube el archivo nuevo y lo registra como versión vigente del documento; el
-  // anterior queda en `versiones` y se puede descargar.
+  // Sube el archivo nuevo y lo agrega como un archivo adicional del mismo documento ("versión N"):
+  // el anterior no se reemplaza ni se oculta, sigue en la lista.
   const subirNuevaVersion = async (event, doc) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -781,10 +816,10 @@ export default function TramiteDetalle() {
         tareaId: tarea.id,
         permiso: "reemplazar",
         tipoDoc: doc.tipoDoc || "Otros",
-        nombre: nombrePorEtiqueta(doc.tipoDoc || "Documento", file.name),
+        nombre: nombreConVersion(nombrePorEtiqueta(doc.tipoDoc || "Documento", file.name), siguienteVersion(tarea.documentos, doc)),
       });
       try {
-        reemplazarDocumento(tarea.id, doc.id, meta);
+        agregarVersionDocumento(tarea.id, doc.id, meta);
       } catch (error) {
         await eliminarArchivo(meta.archivoId).catch(() => {});
         throw error;
@@ -889,23 +924,34 @@ export default function TramiteDetalle() {
   // Fila de un archivo con sus acciones y, si tiene, la lista de versiones anteriores.
   const renderArchivo = (doc, conTipo) => {
     const versiones = doc.versiones || [];
+    // Las versiones nuevas son archivos aparte ("versión N"); el primero de una serie se rotula "versión 1".
+    const etiquetaVersion = doc.version
+      ? `versión ${doc.version}`
+      : versiones.length
+        ? `versión ${versiones.length + 1}`
+        : (tarea?.documentos || []).some((d) => d.versionDe === doc.id) ? "versión 1" : "";
     return (
       <React.Fragment key={doc.id}>
         <div className="archivo-fila">
           <div className="doc-ico">{iconoArchivo(doc.mime, doc.nombre)}</div>
           <div className="archivo-datos">
-            <strong>{doc.nombre}</strong>
-            <span>{conTipo ? `${doc.tipoDoc} · ` : ""}{formatearTamano(doc.tamano)} · {fecha(doc.fecha)}{versiones.length ? ` · versión ${versiones.length + 1}` : ""}</span>
+            <strong title={doc.nombre}>{doc.nombre}</strong>
+            <span>{conTipo ? `${doc.tipoDoc} · ` : ""}{formatearTamano(doc.tamano)} · {fecha(doc.fecha)}{etiquetaVersion ? ` · ${etiquetaVersion}` : ""}</span>
           </div>
-          {permiso.descargar && <button type="button" className="btn mini" onClick={() => descargar(doc)}>Descargar</button>}
-          {permiso.reemplazar && (
-            <label className={`btn mini subir-archivo ${subiendo ? "deshabilitado" : ""}`} title="Sube una nueva versión; la anterior se conserva">
-              {subiendo === `v:${doc.id}` ? "Subiendo…" : "Nueva versión"}
-              <input type="file" hidden disabled={Boolean(subiendo)} onChange={(e) => subirNuevaVersion(e, doc)} />
-            </label>
-          )}
-          {permiso.borrar_doc && (
-            <button type="button" className="btn-icono peligro" title="Eliminar archivo" onClick={() => borrarArchivo(doc)}>×</button>
+          {(permiso.descargar || permiso.reemplazar || permiso.borrar_doc) && (
+            <div className="archivo-acciones">
+              {permiso.descargar && <BotonVer archivoId={doc.archivoId} nombre={doc.nombre} mime={doc.mime} />}
+              {permiso.descargar && <button type="button" className="btn mini" onClick={() => descargar(doc)}>Descargar</button>}
+              {permiso.reemplazar && (
+                <label className={`btn mini subir-archivo ${subiendo ? "deshabilitado" : ""}`} title="Sube una nueva versión como archivo adicional; el anterior se queda en la lista">
+                  {subiendo === `v:${doc.id}` ? "Subiendo…" : "Nueva versión"}
+                  <input type="file" hidden disabled={Boolean(subiendo)} onChange={(e) => subirNuevaVersion(e, doc)} />
+                </label>
+              )}
+              {permiso.borrar_doc && (
+                <button type="button" className="btn-icono peligro" title="Eliminar archivo" onClick={() => borrarArchivo(doc)}>×</button>
+              )}
+            </div>
           )}
         </div>
         {versiones.length > 0 && (
@@ -920,7 +966,10 @@ export default function TramiteDetalle() {
                   Reemplazada el {fechaHora(v.reemplazadoEl)} por {v.reemplazadoPor || "—"}
                 </div>
                 {permiso.descargar && (
-                  <button type="button" className="btn mini" onClick={() => descargarVersion(doc, v, numero)}>Descargar</button>
+                  <div className="version-acciones">
+                    <BotonVer archivoId={v.archivoId} nombre={nombreDeVersion(doc, v, numero)} mime={v.mime} />
+                    <button type="button" className="btn mini" onClick={() => descargarVersion(doc, v, numero)}>Descargar</button>
+                  </div>
                 )}
               </div>
             ))}
@@ -956,7 +1005,7 @@ export default function TramiteDetalle() {
           )}
           {permiso.descargar && <button className="btn" onClick={descargarExpediente}>Descargar expediente</button>}
           <button className="btn" onClick={() => window.print()}>Imprimir</button>
-          {permiso.agregar && (
+          {puedeIniciarTramite && (
             <button className="btn primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>
           )}
           {permiso.eliminar && (
@@ -1063,7 +1112,7 @@ export default function TramiteDetalle() {
                   <div>
                     <div className="codigo">{t.codigo} · {etiquetaClase(t)}</div>
                     <strong>{t.nombre}</strong>
-                    <div className="ref">{(t.documentos || []).length}/{t.docsRequeridos?.length || 0} documentos · {t.estado}</div>
+                    <div className="ref">{avanceRequisitos(t).cumplidos}/{avanceRequisitos(t).total} documentos · {t.estado}</div>
                   </div>
                   <span className={`badge ${claseEstado(t.estado)}`}>{t.estado}</span>
                 </button>
@@ -1080,7 +1129,7 @@ export default function TramiteDetalle() {
                   <div>
                     <div className="codigo">{t.codigo} · {etiquetaClase(t)}</div>
                     <strong>{t.nombre}</strong>
-                    <div className="ref">{(t.documentos || []).length}/{t.docsRequeridos?.length || 0} documentos · {t.estado}</div>
+                    <div className="ref">{avanceRequisitos(t).cumplidos}/{avanceRequisitos(t).total} documentos · {t.estado}</div>
                   </div>
                   <span className={`badge ${claseEstado(t.estado)}`}>{t.estado}</span>
                 </button>
@@ -1135,7 +1184,7 @@ export default function TramiteDetalle() {
                 <h3>Trámites del contrato</h3>
                 <span className="ref">Cada trámite sigue sus pasos según la norma, con su plazo y quién lo tiene. Toca uno para registrar un paso.</span>
               </div>
-              {permiso.agregar && <button className="btn mini primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>}
+              {puedeIniciarTramite && <button className="btn mini primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>}
             </div>
             <div className="cuerpo">
               {tramitesNormativos.length === 0 ? (
@@ -1250,9 +1299,8 @@ export default function TramiteDetalle() {
                 onAbrir={abrirTarea}
                 renderTarjeta={(t) => {
                   const venc = estadoVencimiento(t);
-                  const requeridos = t.docsRequeridos?.length || 0;
-                  const cargados = t.documentos?.length || 0;
-                  const claseDocs = requeridos === 0 ? "" : faltantes(t).length === 0 ? "ok" : cargados === 0 ? "cero" : "no";
+                  const { cumplidos, total } = avanceRequisitos(t);
+                  const claseDocs = total === 0 ? "" : cumplidos === total ? "ok" : cumplidos === 0 ? "cero" : "no";
                   return (
                     <>
                       <div className="tb-codigo">{t.codigo}</div>
@@ -1265,7 +1313,7 @@ export default function TramiteDetalle() {
                             {textoVencimiento(t)}
                           </span>
                         )}
-                        {requeridos > 0 && <span className={`docs-chip ${claseDocs}`}>{cargados}/{requeridos} docs</span>}
+                        {total > 0 && <span className={`docs-chip ${claseDocs}`}>{cumplidos}/{total} docs</span>}
                       </div>
                     </>
                   );
@@ -1313,9 +1361,10 @@ export default function TramiteDetalle() {
                         const faltan = faltantes(t);
                         const venc = estadoVencimiento(t);
                         const nTramites = procedimientos.filter((p) => p.hitoId === t.id).length;
-                        const requeridos = t.docsRequeridos?.length || 0;
+                        // «No corresponde» cuenta como cumplido: lo entiende avanceRequisitos.
+                        const { cumplidos, total } = avanceRequisitos(t);
                         const cargados = t.documentos?.length || 0;
-                        const claseDocs = requeridos === 0 ? "" : faltan.length === 0 ? "ok" : cargados === 0 ? "cero" : "no";
+                        const claseDocs = total === 0 ? "" : faltan.length === 0 ? "ok" : cumplidos === 0 ? "cero" : "no";
                         const claseVenc = venc === "vencido" ? "texto-rojo" : venc === "por-vencer" ? "texto-ambar" : "";
                         return (
                           <FilaTablero
@@ -1348,7 +1397,7 @@ export default function TramiteDetalle() {
                                     className={`docs-chip ${claseDocs}`}
                                     title={faltan.length > 0 ? `${faltan.length} requisito(s) sin archivo` : "Sin requisitos pendientes"}
                                   >
-                                    {cargados}/{requeridos}
+                                    {cumplidos}/{total}
                                   </span>
                                   <span className="mini-archivos solo-pc">
                                     {(t.documentos || []).slice(0, 3).map((d) => (
@@ -1428,42 +1477,89 @@ export default function TramiteDetalle() {
               )}
               {errorArchivo && <div className="alerta">{errorArchivo}</div>}
 
-              <div className={`plazo-caja ${estadoVencimiento(tarea)}`}>
-                <div>
-                  <b>Fecha límite</b>
-                  <strong>{fecha(tarea.fecha_limite)}</strong>
-                  <span>{textoVencimiento(tarea)}</span>
+              <React.Fragment key={tarea.id}>
+              <Plegable
+                titulo="Estado y responsable"
+                resumen={`${tarea.estado || "Pendiente"}${tarea.responsable ? ` · ${tarea.responsable}` : ""}`}
+                abierto
+                recordar="hito-estado"
+              >
+                <div className="grid-form">
+                  {tarea.pasos?.length ? (
+                    <div className="campo-grupo">
+                      <span className="campo">Estado del hito</span>
+                      <div className="chips">
+                        <span className="badge azul">{tarea.estado}</span>
+                        {permiso.estado && (tarea.estado === "No aplica"
+                          ? <button type="button" className="btn mini" onClick={() => cambiarItem({ estado: "Pendiente" })}>Reabrir</button>
+                          : <button type="button" className="btn mini" onClick={() => cambiarItem({ estado: "No aplica" })}>Marcar como No aplica</button>)}
+                      </div>
+                      <span className="ref">Lo determinan los pasos del trámite.</span>
+                    </div>
+                  ) : (
+                    <label className="campo-grupo">
+                      <span className="campo">Estado del hito</span>
+                      <select disabled={!permiso.estado} value={tarea.estado || "Pendiente"} onChange={(e) => cambiarItem({ estado: e.target.value })}>
+                        {ESTADOS.map((e) => <option key={e}>{e}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <label className="campo-grupo">
+                    <span className="campo">Responsable</span>
+                    <input disabled={!permiso.estado} value={tarea.responsable || ""} onChange={(e) => cambiarItem({ responsable: e.target.value })} placeholder="Área o persona responsable" />
+                  </label>
+                  <label className="campo-grupo">
+                    <span className="campo">Fecha de presentación</span>
+                    <input disabled={!permiso.estado} type="date" value={tarea.fecha || ""} onChange={(e) => cambiarItem({ fecha: e.target.value })} />
+                  </label>
+                  <label className="campo-grupo">
+                    <span className="campo">Fecha límite</span>
+                    <input disabled={!permiso.plazos || Boolean(tarea.pasos?.length)} type="date" value={tarea.fecha_limite || ""} onChange={(e) => cambiarItem({ fecha_limite: e.target.value })} />
+                  </label>
+                  <label className="campo-grupo ancho-completo">
+                    <span className="campo">Observación / sustento</span>
+                    <textarea disabled={!permiso.estado} rows="2" value={tarea.observacion || ""} onChange={(e) => cambiarItem({ observacion: e.target.value })} placeholder="Anotaciones, número de expediente, cargo de recepción…" />
+                  </label>
                 </div>
-                <div>
-                  <b>Plazo legal</b>
-                  <strong>
-                    {tarea.plazoDias
-                      ? `${tarea.plazoDias} días ${tarea.plazoHabiles ? "hábiles" : "calendario"}`
-                      : tarea.recurrente
-                        ? tarea.frecuencia === "anual"
-                          ? `${tarea.diaLimite} días antes del vencimiento`
-                          : `Día ${tarea.diaLimite} de cada mes`
-                        : "Sin plazo automático"}
-                  </strong>
-                  <span>{tarea.norma || "Configurable"}</span>
+              </Plegable>
+
+              <Plegable titulo="Norma y plazos" resumen={textoVencimiento(tarea)} recordar="hito-norma">
+                <div className={`plazo-caja ${estadoVencimiento(tarea)}`}>
+                  <div>
+                    <b>Fecha límite</b>
+                    <strong>{fecha(tarea.fecha_limite)}</strong>
+                    <span>{textoVencimiento(tarea)}</span>
+                  </div>
+                  <div>
+                    <b>Plazo legal</b>
+                    <strong>
+                      {tarea.plazoDias
+                        ? `${tarea.plazoDias} días ${tarea.plazoHabiles ? "hábiles" : "calendario"}`
+                        : tarea.recurrente
+                          ? tarea.frecuencia === "anual"
+                            ? `${tarea.diaLimite} días antes del vencimiento`
+                            : `Día ${tarea.diaLimite} de cada mes`
+                          : "Sin plazo automático"}
+                    </strong>
+                    <span>{tarea.norma || "Configurable"}</span>
+                  </div>
+                  <div>
+                    <b>Se da por cumplido con</b>
+                    <strong>{tarea.docCumplimiento || "Marcado manual"}</strong>
+                    <span>{tarea.docsRequeridos?.length || 0} documento(s) en la plantilla</span>
+                  </div>
                 </div>
-                <div>
-                  <b>Documentos</b>
-                  <strong>{(tarea.documentos || []).length} cargados</strong>
-                  <span>{faltantes(tarea).length} requisito(s) pendiente(s)</span>
-                </div>
-              </div>
+              </Plegable>
 
               <TablaPasos item={tarea} permiso={permiso} onCambio={recargar} />
 
               {procedimientosDelHito.length > 0 && (
-                <div className="catalogo-hito">
-                  <div className="catalogo-hito-cab">
-                    <div>
-                      <h4>Trámites internos de este hito</h4>
-                      <span className="ref">Movimientos del flujo interno de trámites anteriores.</span>
-                    </div>
-                  </div>
+                <Plegable
+                  titulo="Trámites internos"
+                  resumen={`${procedimientosDelHito.length} trámite(s)`}
+                  recordar="hito-tramites"
+                >
+                  <p className="plegable-sub">Movimientos del flujo interno de trámites anteriores.</p>
                   <div className="catalogo-hito-datos">
                     {procedimientosDelHito.map((p) => (
                       <button key={p.id} type="button" className="btn mini" onClick={() => abrirProcedimiento(p)}>
@@ -1471,93 +1567,16 @@ export default function TramiteDetalle() {
                       </button>
                     ))}
                   </div>
-                </div>
+                </Plegable>
               )}
 
-              <div className="catalogo-hito">
-                <div className="catalogo-hito-cab">
-                  <div>
-                    <h4>Catálogo de este hito</h4>
-                    <span className="ref">
-                      {estadoCatalogo
-                        ? `Está en el catálogo (${ROTULO_TIPO_CATALOGO[estadoCatalogo.tipo] || estadoCatalogo.tipo}) · clave ${estadoCatalogo.clave}`
-                        : "Aún no está en el catálogo"}
-                    </span>
-                  </div>
-                  {permiso.catalogo && (
-                    <div className="chips">
-                      {estadoCatalogo ? (
-                        <>
-                          <button type="button" className="btn mini primario" disabled={estadoCatalogo.campos.length === 0} onClick={actualizarCatalogoConEsteHito}>
-                            Actualizar catálogo con este hito
-                          </button>
-                          {estadoCatalogo.tipo === "hito" && (
-                            <button type="button" className="btn mini" onClick={abrirEditarCatalogo}>Editar catálogo</button>
-                          )}
-                        </>
-                      ) : (
-                        <button type="button" className="btn mini" onClick={abrirEditarCatalogo}>Convertir en catálogo</button>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div className="catalogo-hito-datos">
-                  {estadoCatalogo && (estadoCatalogo.campos.length === 0
-                    ? <span>El catálogo ya tiene este mismo detalle.</span>
-                    : <span className="texto-ambar">El catálogo difiere en: {describirCamposCatalogo(estadoCatalogo.campos)}.</span>)}
-                  <span>{tarea.docsRequeridos?.length || 0} documento(s) en la plantilla</span>
-                  <span>Cumplimiento: {tarea.docCumplimiento || "Manual"}</span>
-                  <span>{tarea.plazoDias ? `${tarea.plazoDias} días ${tarea.plazoHabiles ? "hábiles" : "calendario"}` : "Sin plazo automático"}</span>
-                  <span>Los cambios aquí afectan a contratos nuevos.</span>
-                </div>
-              </div>
-
-              <div className="grid-form">
-                {tarea.pasos?.length ? (
-                  <div className="campo-grupo">
-                    <span className="campo">Estado del hito</span>
-                    <div className="chips">
-                      <span className="badge azul">{tarea.estado}</span>
-                      {permiso.estado && (tarea.estado === "No aplica"
-                        ? <button type="button" className="btn mini" onClick={() => cambiarItem({ estado: "Pendiente" })}>Reabrir</button>
-                        : <button type="button" className="btn mini" onClick={() => cambiarItem({ estado: "No aplica" })}>Marcar como No aplica</button>)}
-                    </div>
-                    <span className="ref">Lo determinan los pasos del trámite.</span>
-                  </div>
-                ) : (
-                  <label className="campo-grupo">
-                    <span className="campo">Estado del hito</span>
-                    <select disabled={!permiso.estado} value={tarea.estado || "Pendiente"} onChange={(e) => cambiarItem({ estado: e.target.value })}>
-                      {ESTADOS.map((e) => <option key={e}>{e}</option>)}
-                    </select>
-                  </label>
-                )}
-                <label className="campo-grupo">
-                  <span className="campo">Responsable</span>
-                  <input disabled={!permiso.estado} value={tarea.responsable || ""} onChange={(e) => cambiarItem({ responsable: e.target.value })} placeholder="Área o persona responsable" />
-                </label>
-                <label className="campo-grupo">
-                  <span className="campo">Fecha de presentación</span>
-                  <input disabled={!permiso.estado} type="date" value={tarea.fecha || ""} onChange={(e) => cambiarItem({ fecha: e.target.value })} />
-                </label>
-                <label className="campo-grupo">
-                  <span className="campo">Fecha límite</span>
-                  <input disabled={!permiso.plazos || Boolean(tarea.pasos?.length)} type="date" value={tarea.fecha_limite || ""} onChange={(e) => cambiarItem({ fecha_limite: e.target.value })} />
-                </label>
-                <label className="campo-grupo ancho-completo">
-                  <span className="campo">Observación / sustento</span>
-                  <textarea disabled={!permiso.estado} rows="2" value={tarea.observacion || ""} onChange={(e) => cambiarItem({ observacion: e.target.value })} placeholder="Anotaciones, número de expediente, cargo de recepción…" />
-                </label>
-              </div>
-
-              <div className="docs-bloque">
-                <div className="docs-cab">
-                  <div>
-                    <h4>Documentos requeridos</h4>
-                    <span className="ref">Los cambios se guardan también en la plantilla para futuros contratos.</span>
-                  </div>
-                  <span className="badge azul">{(tarea.docsRequeridos || []).length - faltantes(tarea).length}/{(tarea.docsRequeridos || []).length} completos</span>
-                </div>
+              <Plegable
+                titulo="Documentos requeridos"
+                resumen={`${avanceRequisitos(tarea).cumplidos}/${avanceRequisitos(tarea).total} completos`}
+                abierto
+                recordar="hito-docs"
+              >
+                <p className="plegable-sub">Los cambios se guardan también en la plantilla para futuros contratos.</p>
 
                 {permiso.catalogo && (
                   <label className="campo-grupo cumplimiento-campo">
@@ -1575,15 +1594,21 @@ export default function TramiteDetalle() {
 
                 {(tarea.docsRequeridos || []).map((req, idx) => {
                   const docs = (tarea.documentos || []).filter((d) => d.tipoDoc === req);
+                  const estadoReq = estadoRequisito(tarea, req);
+                  const noCorresponde = estadoReq === "no_corresponde";
                   return (
-                    <div className="requisito" key={req}>
+                    <div className={`requisito requisito-${estadoReq.replace("_", "-")}`} key={req}>
                       <div className="requisito-cab">
                         <div>
                           <strong>{req}</strong>
-                          <span className="ref">{docs.length ? `${docs.length} archivo(s)` : "Pendiente de carga"}</span>
+                          <span className="ref">
+                            {noCorresponde ? "No corresponde a este contrato: se da por cumplido" : docs.length ? `${docs.length} archivo(s)` : "Pendiente de carga"}
+                          </span>
                         </div>
                         <div className="requisito-acciones">
-                          <span className={`badge ${docs.length ? "verde" : "ambar"}`}>{docs.length ? "Cargado" : "Pendiente"}</span>
+                          <span className={`badge ${noCorresponde ? "azul" : docs.length ? "verde" : "ambar"}`}>
+                            {noCorresponde ? "No corresponde" : docs.length ? "Cargado" : "Pendiente"}
+                          </span>
                           {permiso.catalogo && (
                             <>
                               <button type="button" className="btn-icono" title="Subir documento en la lista" onClick={() => moverDocumento(idx, -1)}>↑</button>
@@ -1593,13 +1618,27 @@ export default function TramiteDetalle() {
                           )}
                         </div>
                       </div>
-                      {docs.map((doc) => renderArchivo(doc, false))}
-                      {permiso.subir && (
-                        <SubirArchivo
-                          etiqueta={subiendo === req ? "Subiendo…" : docs.length ? "+ Agregar otro archivo" : "Subir archivo"}
-                          ocupado={Boolean(subiendo)}
-                          onChange={(e) => subirArchivo(e, req)}
-                        />
+                      {docs.length > 0 && <div className="requisito-archivos">{docs.map((doc) => renderArchivo(doc, false))}</div>}
+                      {noCorresponde ? (
+                        permiso.estado && (
+                          <div className="subir-fila">
+                            <button type="button" className="btn mini btn-no-corresponde" onClick={() => alternarNoCorresponde(req, false)}>Volver a exigir</button>
+                          </div>
+                        )
+                      ) : (
+                        <>
+                          {permiso.subir ? (
+                            <SubirArchivo
+                              etiqueta={subiendo === req ? "Subiendo…" : docs.length ? "+ Agregar otro archivo" : "Subir archivo"}
+                              ocupado={Boolean(subiendo)}
+                              onChange={(e) => subirArchivo(e, req)}
+                            >
+                              {permiso.estado && docs.length === 0 && botonNoCorresponde(req)}
+                            </SubirArchivo>
+                          ) : (
+                            permiso.estado && docs.length === 0 && <div className="subir-fila">{botonNoCorresponde(req)}</div>
+                          )}
+                        </>
                       )}
                     </div>
                   );
@@ -1623,16 +1662,16 @@ export default function TramiteDetalle() {
                     <button type="submit" className="btn mini">Agregar documento</button>
                   </form>
                 )}
-              </div>
+              </Plegable>
 
-              <div className="docs-bloque">
-                <div className="docs-cab">
-                  <div>
-                    <h4>Otros documentos</h4>
-                    <span className="ref">Documentos adicionales que no están en la lista de requisitos.</span>
-                  </div>
-                </div>
-                {(tarea.documentos || []).filter((d) => !(tarea.docsRequeridos || []).includes(d.tipoDoc)).map((doc) => renderArchivo(doc, true))}
+              <Plegable
+                titulo="Otros documentos"
+                resumen={otrosDocumentos.length ? `${otrosDocumentos.length} archivo(s)` : "Ninguno"}
+                abierto={otrosDocumentos.length > 0}
+                recordar="hito-otros"
+              >
+                <p className="plegable-sub">Documentos adicionales que no están en la lista de requisitos.</p>
+                {otrosDocumentos.map((doc) => renderArchivo(doc, true))}
                 {permiso.subir && (
                   <SubirArchivo
                     etiqueta={subiendo === "Otros" ? "Subiendo…" : "+ Subir otro documento"}
@@ -1640,7 +1679,45 @@ export default function TramiteDetalle() {
                     onChange={(e) => subirArchivo(e, "Otros")}
                   />
                 )}
-              </div>
+              </Plegable>
+
+              <Plegable
+                titulo="Catálogo de este hito"
+                resumen={!estadoCatalogo ? "Fuera del catálogo" : estadoCatalogo.campos.length === 0 ? "Al día" : "Difiere del catálogo"}
+                recordar="hito-catalogo"
+              >
+                <p className="plegable-sub">
+                  {estadoCatalogo
+                    ? `Está en el catálogo (${ROTULO_TIPO_CATALOGO[estadoCatalogo.tipo] || estadoCatalogo.tipo}) · clave ${estadoCatalogo.clave}`
+                    : "Aún no está en el catálogo"}
+                </p>
+                <div className="catalogo-hito-datos">
+                  {estadoCatalogo && (estadoCatalogo.campos.length === 0
+                    ? <span>El catálogo ya tiene este mismo detalle.</span>
+                    : <span className="texto-ambar">El catálogo difiere en: {describirCamposCatalogo(estadoCatalogo.campos)}.</span>)}
+                  <span>{tarea.docsRequeridos?.length || 0} documento(s) en la plantilla</span>
+                  <span>Cumplimiento: {tarea.docCumplimiento || "Manual"}</span>
+                  <span>{tarea.plazoDias ? `${tarea.plazoDias} días ${tarea.plazoHabiles ? "hábiles" : "calendario"}` : "Sin plazo automático"}</span>
+                  <span>Los cambios aquí afectan a contratos nuevos.</span>
+                </div>
+                {permiso.catalogo && (
+                  <div className="chips" style={{ margin: "12px 0 4px" }}>
+                    {estadoCatalogo ? (
+                      <>
+                        <button type="button" className="btn mini primario" disabled={estadoCatalogo.campos.length === 0} onClick={actualizarCatalogoConEsteHito}>
+                          Actualizar catálogo con este hito
+                        </button>
+                        {estadoCatalogo.tipo === "hito" && (
+                          <button type="button" className="btn mini" onClick={abrirEditarCatalogo}>Editar catálogo</button>
+                        )}
+                      </>
+                    ) : (
+                      <button type="button" className="btn mini" onClick={abrirEditarCatalogo}>Convertir en catálogo</button>
+                    )}
+                  </div>
+                )}
+              </Plegable>
+              </React.Fragment>
             </div>
 
             <div className="modal-pie">
@@ -1823,7 +1900,12 @@ export default function TramiteDetalle() {
                       </span>
                       <span>{m.nota || ""}{m.archivoNombre ? ` · ${m.archivoNombre}` : ""}</span>
                     </div>
-                    {m.archivoId && <button type="button" className="btn mini" onClick={() => descargarArchivo(m.archivoId, m.archivoNombre).catch((e) => setErrorProc(e.message))}>Ver</button>}
+                    {m.archivoId && permiso.descargar && (
+                      <div className="archivo-acciones">
+                        <BotonVer archivoId={m.archivoId} nombre={m.archivoNombre} />
+                        <button type="button" className="btn mini" onClick={() => descargarArchivo(m.archivoId, m.archivoNombre).catch((e) => setErrorProc(e.message))}>Descargar</button>
+                      </div>
+                    )}
                   </div>
                 ))}
                 {permiso.registrar && (

@@ -25,6 +25,7 @@ import {
   ROTULO_AREA_ENTIDAD,
 } from "./catalogo.js";
 import { eliminarArchivo } from "./archivos.js";
+import { faltantes } from "./requisitos.js";
 import { MODO_NUBE } from "./supabase.js";
 import * as nube from "./nube.js";
 import { calcularFlujo, instanciarPasos } from "./flujo.js";
@@ -918,8 +919,45 @@ export const agregarDocumento = (itemId, meta = {}) => {
   return doc;
 };
 
-// "Nueva versión": el documento conserva su id y apunta al archivo nuevo; el
-// archivo anterior pasa a `versiones` (sigue en IndexedDB y se puede descargar).
+// "Nueva versión" tal como la usa la interfaz: el archivo nuevo se agrega como un documento más del mismo
+// tipo y el anterior queda intacto y a la vista (no se oculta ni se reemplaza). `versionDe` apunta al
+// primer archivo de la serie y `version` es su número; sigue la numeración de las versiones antiguas.
+// Exige `reemplazar`, igual que antes.
+export const numeroDeVersion = (doc) => doc.version || (doc.versiones || []).length + 1;
+
+// Número de la versión que sigue a `doc` dentro de su serie (la que lo trae como `versionDe` o él mismo).
+export const siguienteVersion = (documentos = [], doc) => {
+  const raiz = doc.versionDe || doc.id;
+  const serie = documentos.filter((d) => d.id === raiz || d.versionDe === raiz);
+  return Math.max(numeroDeVersion(doc), ...serie.map(numeroDeVersion)) + 1;
+};
+
+export const agregarVersionDocumento = (itemId, docId, meta = {}) => {
+  const data = read();
+  const item = data.items.find((i) => i.id === itemId);
+  exigirEn(data, "reemplazar", item?.tramite_id);
+  if (!item) throw new Error("El hito no existe.");
+  const origen = (item.documentos || []).find((d) => d.id === docId);
+  if (!origen) throw new Error("El documento no existe.");
+  if (!meta.archivoId) throw new Error("Falta el archivo de la nueva versión.");
+
+  const version = siguienteVersion(item.documentos, origen);
+  const doc = { ...meta, id: meta.id || uid(), tipoDoc: origen.tipoDoc, versionDe: origen.versionDe || origen.id, version };
+  item.documentos = [...item.documentos, doc];
+  anotarHistorial(data, {
+    accion: "reemplazar",
+    objeto: "documento",
+    objetoId: doc.id,
+    tramiteId: item.tramite_id,
+    detalle: `${item.codigo} — ${origen.tipoDoc || "Documento"}: nueva versión ${version} («${doc.nombre}»); se conserva «${origen.nombre}»`,
+  });
+  write(data);
+  return doc;
+};
+
+// Versión antigua de la interfaz: el documento conserva su id y apunta al archivo nuevo; el archivo
+// anterior pasa a `versiones` (sigue disponible para descargar). Ya no se usa desde la pantalla, pero
+// los documentos guardados así se siguen mostrando.
 export const reemplazarDocumento = (itemId, docId, meta = {}) => {
   const data = read();
   const item = data.items.find((i) => i.id === itemId);
@@ -974,6 +1012,32 @@ export const eliminarDocumento = (itemId, docId) => {
   });
   write(data);
   return true;
+};
+
+// Marca un requisito del hito como «No corresponde» (o vuelve a exigirlo): se da por cumplido y deja de
+// contar como pendiente. Exige el mismo permiso que marcar el estado del hito. Un requisito con archivos
+// no se puede marcar: primero hay que eliminarlos.
+export const marcarRequisitoNoCorresponde = (itemId, requisito, noCorresponde = true) => {
+  const data = read();
+  const item = data.items.find((i) => i.id === itemId);
+  if (!item) throw new Error("El hito no existe.");
+  exigirEn(data, "estado", item.tramite_id);
+  if (!(item.docsRequeridos || []).includes(requisito)) throw new Error("Ese documento no está en la lista de requisitos del hito.");
+  if (noCorresponde && (item.documentos || []).some((d) => d.tipoDoc === requisito)) {
+    throw new Error("Este requisito ya tiene archivos. Elimínalos antes de marcarlo como «No corresponde».");
+  }
+  const actuales = item.docsNoCorresponde || [];
+  if (actuales.includes(requisito) === Boolean(noCorresponde)) return clonar(item);
+  item.docsNoCorresponde = noCorresponde ? [...actuales, requisito] : actuales.filter((r) => r !== requisito);
+  anotarHistorial(data, {
+    accion: "editar",
+    objeto: "hito",
+    objetoId: item.id,
+    tramiteId: item.tramite_id,
+    detalle: `${item.codigo} — ${requisito}: ${noCorresponde ? "marcado como «No corresponde» (se da por cumplido)" : "vuelve a exigirse"}`,
+  });
+  write(data);
+  return clonar(item);
 };
 
 export const addTareaEventual = (tramiteId, clave, hitoId = null) => {
@@ -1453,7 +1517,11 @@ export const getProcedimiento = (id) => {
 export const crearProcedimiento = (datos = {}) => {
   const data = read();
   const tramiteId = datos.tramiteId || null;
-  exigirEn(data, "agregar", tramiteId || undefined);
+  // Iniciar un trámite es parte del seguimiento: lo puede hacer quien registra movimientos (residente,
+  // asistentes, finanzas, legal) o quien agrega hitos. La nube ya admite ambos permisos en `procedimientos`.
+  if (!puedeEn(data, "registrar", tramiteId || undefined) && !puedeEn(data, "agregar", tramiteId || undefined)) {
+    throw new Error("No tienes permiso para esta acción.");
+  }
   const contrato = data.tramites.find((t) => t.id === tramiteId);
   if (!contrato) throw new Error("El contrato no existe.");
   const hito = data.items.find((i) => i.id === datos.hitoId && i.tramite_id === tramiteId);
@@ -1843,7 +1911,7 @@ export const resumenTramite = (tramiteId) => {
     const docs = t.documentos || [];
     docsRequeridos += reqs.length;
     docsCargados += docs.length;
-    requisitosPendientes += reqs.filter((r) => !docs.some((d) => d.tipoDoc === r)).length;
+    requisitosPendientes += faltantes(t).length;
   }
   return {
     total,

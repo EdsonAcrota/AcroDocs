@@ -22,12 +22,6 @@ export const textoVencimiento = (tarea, hoyIso = hoy()) => {
   return `Vence en ${dias} día(s)`;
 };
 
-// Requisitos documentales del hito que todavía no tienen archivo.
-export const faltantes = (tarea) =>
-  (tarea.docsRequeridos || []).filter(
-    (req) => !(tarea.documentos || []).some((doc) => doc.tipoDoc === req)
-  );
-
 export const silencioProducido = (tarea, hoyIso = hoy()) =>
   Boolean(tarea.silencioPositivo) &&
   tarea.estado !== "Completado" &&
