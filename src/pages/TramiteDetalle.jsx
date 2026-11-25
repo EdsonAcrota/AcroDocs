@@ -5,7 +5,7 @@ import {
   agregarDocumento, reemplazarDocumento, eliminarDocumento, puede,
   addTareaEventual, listarEventuales, listarHitosOpcionales, addHitoOpcional,
   agregarPeriodo, getConfigFianzas, guardarConfigFianzas, guardarPlantilla,
-  actualizarCatalogoPorClave, agregarCatalogoHito, moverItem, hoyISO,
+  actualizarCatalogoPorClave, agregarCatalogoHito, moverItem, hoyISO, flujoDeItem,
   estadoCatalogoDeHito, actualizarCatalogoDesdeHito, convertirEnCatalogoLista, describirCamposCatalogo,
   listProcedimientos, getProcedimiento, crearProcedimiento, actualizarProcedimiento,
   eliminarProcedimiento, agregarMovimientoProcedimiento,
@@ -16,6 +16,7 @@ import { diasEntre } from "../lib/fechas.js";
 import { faltantes, estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
 import { colorEstadoHito, colorEstadoContrato, colorDeGrupo } from "../lib/estados.js";
 import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
+import { resumenDeTramite } from "../lib/pasosTabla.js";
 import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, Avatar, MenuAcciones, Kanban } from "../components/tablero/index.js";
 import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
 import {
@@ -304,6 +305,15 @@ export default function TramiteDetalle() {
     [items]
   );
 
+  // Trámites normativos del contrato: los hitos eventuales que siguen pasos. Se recalculan cuando
+  // `items` cambia (cada registro llama a `recargar`).
+  const tramitesNormativos = useMemo(
+    () => eventuales
+      .filter((i) => i.pasos?.length)
+      .map((i) => resumenDeTramite(i, flujoDeItem(i.id), hoyISO())),
+    [eventuales]
+  );
+
   const opcionesEventuales = useMemo(
     () => (tramite ? listarEventuales(tramite.tipo_objeto) : []),
     [tramite]
@@ -358,6 +368,12 @@ export default function TramiteDetalle() {
     setErrorProc("");
     setProcForm({ nombre: "", hitoId, destino: "entidad", descripcion: "" });
     setModalProcedimiento(true);
+  };
+
+  // «+ Nuevo trámite» abre el selector de trámites del catálogo (Ampliación de plazo, Adicional…).
+  const abrirNuevoTramite = () => {
+    setEventualSel("");
+    setModalEventual(true);
   };
 
   const guardarProcedimiento = (e) => {
@@ -941,7 +957,7 @@ export default function TramiteDetalle() {
           {permiso.descargar && <button className="btn" onClick={descargarExpediente}>Descargar expediente</button>}
           <button className="btn" onClick={() => window.print()}>Imprimir</button>
           {permiso.agregar && (
-            <button className="btn primario" onClick={() => abrirNuevoProcedimiento()}>+ Nuevo trámite</button>
+            <button className="btn primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>
           )}
           {permiso.eliminar && (
             <button className="btn peligro" onClick={eliminarContrato}>Eliminar contrato</button>
@@ -999,7 +1015,7 @@ export default function TramiteDetalle() {
         </button>
         <button className={tab === "resumen" ? "activo" : ""} onClick={() => setTab("resumen")}>Resumen</button>
         <button className={tab === "tramites" ? "activo" : ""} onClick={() => setTab("tramites")}>
-          Trámites <span className="tab-num">{procedimientos.length}</span>
+          Trámites <span className="tab-num">{tramitesNormativos.length}</span>
         </button>
         <button className={tab === "historial" ? "activo" : ""} onClick={() => setTab("historial")}>Historial</button>
       </div>
@@ -1112,33 +1128,61 @@ export default function TramiteDetalle() {
       )}
 
       {tab === "tramites" && (
-        <div className="tarjeta">
-          <div className="tarjeta-cab">
-            <div>
-              <h3>Trámites del contrato</h3>
-              <span className="ref">Procedimientos del contratista para cumplir un hito. Aquí se guardan movimientos, cargos y documentos internos.</span>
-            </div>
-            {permiso.agregar && <button className="btn mini primario" onClick={() => abrirNuevoProcedimiento()}>+ Nuevo trámite</button>}
-          </div>
-          <div className="cuerpo">
-            {procedimientos.length === 0 && <div className="vacio">Todavía no hay trámites. Crea uno para seguir un procedimiento hasta el documento objetivo de un hito.</div>}
-            {procedimientos.map((p) => (
-              <div className="catalogo-hito-fila" key={p.id}>
-                <div>
-                  <strong>{p.nombre}</strong>
-                  <span className="ref">
-                    Hito {p.hitoCodigo} · {p.hitoNombre} · {p.destino === "entidad" ? "Entidad" : p.destino === "supervision" ? "Supervisión" : "Interno"}
-                  </span>
-                  <span className="ref">
-                    {p.estado} · {p.movimientos?.length || 0} movimiento(s) · vence {fecha(p.fechaObjetivo)}
-                  </span>
-                </div>
-                <div className="chips">
-                  <button type="button" className="btn mini" onClick={() => abrirProcedimiento(p)}>Abrir trámite</button>
-                </div>
+        <div>
+          <div className="tarjeta">
+            <div className="tarjeta-cab">
+              <div>
+                <h3>Trámites del contrato</h3>
+                <span className="ref">Cada trámite sigue sus pasos según la norma, con su plazo y quién lo tiene. Toca uno para registrar un paso.</span>
               </div>
-            ))}
+              {permiso.agregar && <button className="btn mini primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>}
+            </div>
+            <div className="cuerpo">
+              {tramitesNormativos.length === 0 ? (
+                <div className="vacio">Todavía no hay trámites. Agrega uno con «+ Nuevo trámite».</div>
+              ) : (
+                <Tablero columnas="minmax(0,2fr) 110px 100px minmax(0,1.4fr) 120px" encabezados={["Trámite", "Estado", "A cargo", "Paso actual", "Vence"]}>
+                  {tramitesNormativos.map((r) => (
+                    <FilaTablero key={r.id} color={colorEstadoHito(r.estado)} onAbrir={() => abrirTarea(r)}>
+                      <div className="tb-celda principal">
+                        <span className="tb-codigo">{r.codigo}</span>
+                        <strong>{r.nombre}</strong>
+                        <span className="ref">{r.hechos} de {r.total} pasos</span>
+                      </div>
+                      <div className="tb-celda centro"><EstadoCelda texto={r.estado} color={colorEstadoHito(r.estado)} /></div>
+                      <div className="tb-celda centro">{r.aCargo}</div>
+                      <div className="tb-celda">{r.pasoActual}</div>
+                      <div className={`tb-celda centro ${r.nivelVence === "vencido" ? "texto-rojo" : r.nivelVence === "pronto" ? "texto-ambar" : ""}`}>
+                        {r.vence ? <><span>{fecha(r.vence)}</span><small className="ref">{r.venceTexto}</small></> : <span className="ref">—</span>}
+                      </div>
+                    </FilaTablero>
+                  ))}
+                </Tablero>
+              )}
+            </div>
           </div>
+
+          {procedimientos.length > 0 && (
+            <details className="ejecutor-detalle">
+              <summary>Trámites internos anteriores ({procedimientos.length})</summary>
+              {procedimientos.map((p) => (
+                <div className="catalogo-hito-fila" key={p.id}>
+                  <div>
+                    <strong>{p.nombre}</strong>
+                    <span className="ref">
+                      Hito {p.hitoCodigo} · {p.hitoNombre} · {p.destino === "entidad" ? "Entidad" : p.destino === "supervision" ? "Supervisión" : "Interno"}
+                    </span>
+                    <span className="ref">
+                      {p.estado} · {p.movimientos?.length || 0} movimiento(s) · vence {fecha(p.fechaObjetivo)}
+                    </span>
+                  </div>
+                  <div className="chips">
+                    <button type="button" className="btn mini" onClick={() => abrirProcedimiento(p)}>Abrir trámite</button>
+                  </div>
+                </div>
+              ))}
+            </details>
+          )}
         </div>
       )}
 
@@ -1412,25 +1456,14 @@ export default function TramiteDetalle() {
 
               <TablaPasos item={tarea} permiso={permiso} onCambio={recargar} />
 
-              <div className="catalogo-hito">
-                <div className="catalogo-hito-cab">
-                  <div>
-                    <h4>Trámites vinculados a este hito</h4>
-                    <span className="ref">Movimientos del flujo completo hasta el documento objetivo.</span>
+              {procedimientosDelHito.length > 0 && (
+                <div className="catalogo-hito">
+                  <div className="catalogo-hito-cab">
+                    <div>
+                      <h4>Trámites internos de este hito</h4>
+                      <span className="ref">Movimientos del flujo interno de trámites anteriores.</span>
+                    </div>
                   </div>
-                  {permiso.agregar && (
-                    <button
-                      type="button"
-                      className="btn mini"
-                      onClick={() => abrirNuevoProcedimiento(tarea.id)}
-                    >
-                      + Iniciar trámite
-                    </button>
-                  )}
-                </div>
-                {procedimientosDelHito.length === 0 ? (
-                  <div className="catalogo-hito-datos">Este hito todavía no tiene trámites. Un trámite es el procedimiento del contratista para lograr su documento objetivo.</div>
-                ) : (
                   <div className="catalogo-hito-datos">
                     {procedimientosDelHito.map((p) => (
                       <button key={p.id} type="button" className="btn mini" onClick={() => abrirProcedimiento(p)}>
@@ -1438,8 +1471,8 @@ export default function TramiteDetalle() {
                       </button>
                     ))}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="catalogo-hito">
                 <div className="catalogo-hito-cab">
@@ -1855,8 +1888,8 @@ export default function TramiteDetalle() {
           <form className="modal" onSubmit={crearEventual}>
             <div className="modal-cab">
               <div>
-                <h3>Nuevo hito eventual</h3>
-                <span className="ref">Solo se crea cuando ocurre el hecho generador. Cada instancia conserva sus propios documentos y plazos. Para seguir un procedimiento, usa “+ Nuevo trámite”.</span>
+                <h3>Nuevo trámite</h3>
+                <span className="ref">Solo se crea cuando ocurre el hecho generador. Cada trámite conserva sus propios pasos, documentos y plazos.</span>
               </div>
               <button type="button" className="cerrar" onClick={() => setModalEventual(false)}>×</button>
             </div>

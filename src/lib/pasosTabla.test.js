@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { MENSAJES_REGISTRO, tipoMovimientoDePaso, validarRegistro, guardarRegistroMinimo, filasDePasos } from "./pasosTabla.js";
+import { MENSAJES_REGISTRO, tipoMovimientoDePaso, validarRegistro, guardarRegistroMinimo, filasDePasos, resumenDeTramite } from "./pasosTabla.js";
 import { calcularFlujo, instanciarPasos } from "./flujo.js";
 
 const p = (extra) => ({ clave: "x", responsable: "contratista", tipoRegistro: "presentacion", ...extra });
@@ -128,5 +128,22 @@ describe("filasDePasos", () => {
     expect(filas[2]).toMatchObject({ observado: true, puedeRegistrar: false });
     expect(filas[3]).toMatchObject({ tipo: "subsanar", pasoClave: "informe", nombre: "Subsanar observaciones", quien: "Contratista", plazo: "5", dia: "hábiles", vence: "2026-11-25", venceTexto: "en 1 día(s)", puedeLevantar: true });
     expect(filas.some((f) => f.puedeRegistrar)).toBe(false);
+  });
+});
+
+describe("resumenDeTramite", () => {
+  it("resume el paso actual, quién lo tiene y cuánto vence", () => {
+    const m = { id: "m", pasoClave: "asiento", tipo: "asiento", fecha: "2026-11-12" };
+    const flujo = calcularFlujo({ pasos: PASOS }, [m], { feriados: [], hoy: HOY });
+    expect(resumenDeTramite({ id: "i1", codigo: "1.4.2", nombre: "Ampliación de plazo" }, flujo, HOY)).toMatchObject({
+      id: "i1", estado: "Pendiente", aCargo: "Contratista", pasoActual: "Presentar la solicitud",
+      vence: "2026-11-26", venceTexto: "en 2 día(s)", nivelVence: "pronto", hechos: 1, total: 4,
+    });
+  });
+  it("un trámite sin pasos o completado no marca a nadie a cargo", () => {
+    expect(resumenDeTramite({ id: "i2", codigo: "1.4.3", nombre: "X" }, null, HOY)).toMatchObject({ estado: "Pendiente", hechos: 0, total: 0, pasoActual: "—" });
+    const todos = PASOS.map((p, i) => ({ id: `m${i}`, pasoClave: p.clave, tipo: "otro", fecha: `2026-11-1${i}` }));
+    const flujo = calcularFlujo({ pasos: PASOS }, todos, { feriados: [], hoy: HOY });
+    expect(resumenDeTramite({ id: "i3", codigo: "1.4.4", nombre: "Y" }, flujo, HOY)).toMatchObject({ estado: "Completado", aCargo: "—", pasoActual: "—", hechos: 4 });
   });
 });

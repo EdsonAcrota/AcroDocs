@@ -163,3 +163,23 @@ export const filasDePasos = (flujo, movimientos = [], hoy, plazoLevantamiento = 
   });
   return filas;
 };
+
+// Resumen de un trámite para la pestaña Trámites del contrato: dónde está, quién lo tiene y
+// cuándo vence. Con el hito observado, quien lo tiene es el contratista (debe levantar).
+export const resumenDeTramite = (item, flujo, hoy) => {
+  const base = { id: item.id, codigo: item.codigo, nombre: item.nombre };
+  const pasos = flujo?.pasos || [];
+  if (pasos.length === 0) {
+    return { ...base, estado: "Pendiente", aCargo: "—", pasoActual: "—", vence: "", venceTexto: "", nivelVence: "", hechos: 0, total: 0 };
+  }
+  const actual = flujo.actual >= 0 ? pasos[flujo.actual] : null;
+  return {
+    ...base,
+    estado: flujo.estado,
+    aCargo: actual ? quienDePaso(flujo.observado ? { responsable: "contratista" } : actual) : "—",
+    pasoActual: actual ? actual.nombre : "—",
+    ...vencimiento(flujo.fechaLimite || "", hoy),
+    hechos: pasos.filter((p) => p.estado === "cumplido").length,
+    total: pasos.length,
+  };
+};
