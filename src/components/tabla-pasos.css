@@ -1,0 +1,12 @@
+/* Tabla de pasos de un trámite y su registro mínimo. Usa las variables de styles.css y las piezas
+   de tablero (src/components/tablero). */
+
+/* ---------- Registro mínimo ---------- */
+.registro-minimo { background: #fff; border: 2px solid var(--blue); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+.registro-minimo h5 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+.registro-minimo-campos { display: grid; grid-template-columns: 1.2fr 1.4fr 1fr; gap: 0 12px; align-items: start; }
+.registro-minimo .enlace { border: 0; background: transparent; padding: 0; color: var(--blue); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.registro-minimo-pie { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+@media (max-width: 899px) {
+  .registro-minimo-campos { grid-template-columns: 1fr; }
+}
