@@ -14,7 +14,7 @@ import {
 } from "../lib/store.js";
 import { diasEntre } from "../lib/fechas.js";
 import { faltantes, estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
-import { colorEstadoHito, colorDeGrupo } from "../lib/estados.js";
+import { colorEstadoHito, colorEstadoContrato, colorDeGrupo } from "../lib/estados.js";
 import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
 import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, Avatar, MenuAcciones, Kanban } from "../components/tablero/index.js";
 import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
@@ -73,8 +73,8 @@ const nombreDeVersion = (doc, version, numero) => {
 
 const MENSAJE_SIN_PERMISO = "No tienes permiso para esta acción.";
 
-const claseEstado = (estado) =>
-  estado === "Completado" ? "verde" : estado === "Observado" ? "rojo" : estado === "En revisión" ? "ambar" : "gris";
+// Las insignias de estado que quedan en la ficha usan el mismo mapa de colores que las celdas.
+const claseEstado = colorEstadoHito;
 
 export default function TramiteDetalle() {
   const { id } = useParams();
@@ -923,12 +923,14 @@ export default function TramiteDetalle() {
           <div className="codigo">{tramite.codigo}</div>
           <h2>{tramite.denominacion}</h2>
           <div className="chips">
-            <span className="badge azul">{tramite.tipo_objeto}</span>
-            <span className={`badge ${tramite.estado === "En ejecución" ? "verde" : "gris"}`}>{tramite.estado}</span>
+            <EstadoCelda compacta texto={tramite.tipo_objeto} color="azul" />
+            <EstadoCelda compacta texto={tramite.estado || "Sin estado"} color={colorEstadoContrato(tramite.estado)} />
             {diasRestantes !== null && (
-              <span className={`badge ${diasRestantes < 0 ? "rojo" : diasRestantes <= 30 ? "ambar" : "gris"}`}>
-                {diasRestantes < 0 ? "Plazo contractual vencido" : `${diasRestantes} días de ejecución`}
-              </span>
+              <EstadoCelda
+                compacta
+                texto={diasRestantes < 0 ? "Plazo contractual vencido" : `${diasRestantes} días de ejecución`}
+                color={diasRestantes < 0 ? "rojo" : diasRestantes <= 30 ? "ambar" : "gris"}
+              />
             )}
           </div>
         </div>
