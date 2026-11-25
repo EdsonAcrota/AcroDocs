@@ -1,5 +1,7 @@
 // Lógica pura de la tabla de pasos de un trámite y del registro mínimo (N.º de registro o
 // foto, con la fecha de hoy). No lee el almacén de datos: recibe lo que necesita.
+import { diasEntre } from "./fechas.js";
+import { ROTULO_AREA_ENTIDAD } from "./catalogo.js";
 
 export const MENSAJES_REGISTRO = {
   sinEvidencia: "Anota el número de registro o sube la foto del documento.",
@@ -51,4 +53,107 @@ export const guardarRegistroMinimo = async (datos, deps) => {
     if (subido) await deps.eliminarArchivo(subido.archivoId).catch(() => {});
     throw error;
   }
+};
+
+const ROTULO_RESPONSABLE = { contratista: "Contratista", supervision: "Supervisión", entidad: "Entidad" };
+
+// "Contratista", "Supervisión", "Entidad" o "Entidad · <área>".
+const quienDePaso = (paso) => {
+  const base = ROTULO_RESPONSABLE[paso?.responsable] || "—";
+  const area = paso?.responsable === "entidad" ? ROTULO_AREA_ENTIDAD[paso.area] : null;
+  return area ? `${base} · ${area}` : base;
+};
+
+// Cuánto falta para una fecha límite: texto y nivel ("vencido", "pronto" con 5 días o menos, o "").
+const vencimiento = (fecha, hoy) => {
+  if (!fecha) return { vence: "", venceTexto: "", nivelVence: "" };
+  const dias = diasEntre(hoy, fecha);
+  const venceTexto = dias < 0 ? `venció hace ${Math.abs(dias)} día(s)` : dias === 0 ? "hoy" : `en ${dias} día(s)`;
+  return { vence: fecha, venceTexto, nivelVence: dias < 0 ? "vencido" : dias <= 5 ? "pronto" : "" };
+};
+
+// Un plazo en 0 en un paso que no es un asiento se marca "por verificar": la norma tiene uno
+// que todavía no se cargó ni se confirmó.
+const plazoDePaso = (paso) => {
+  const dias = Number(paso.plazoDias) || 0;
+  if (dias > 0) return { plazo: String(dias), porVerificar: !paso.verificado, dia: paso.habiles === false ? "calendario" : "hábiles" };
+  if (paso.tipoRegistro === "asiento") return { plazo: "—", porVerificar: false, dia: "—" };
+  return { plazo: "por verificar", porVerificar: true, dia: "—" };
+};
+
+// N.º de registro de un movimiento; en los antiguos, el asiento del cuaderno.
+const registroDe = (movimiento) => {
+  if (!movimiento) return "";
+  const numero = String(movimiento.numeroDocumento ?? "").trim();
+  if (numero) return numero;
+  const asiento = String(movimiento.asientoCO ?? "").trim();
+  return asiento ? `Asiento ${asiento}` : "";
+};
+
+// Filas de la tabla de pasos a partir del flujo ya calculado (calcularFlujo). Todos los textos y
+// banderas salen de aquí; el componente solo dibuja. Con el hito observado agrega la fila
+// «Subsanar observaciones» justo después del paso que observó.
+export const filasDePasos = (flujo, movimientos = [], hoy, plazoLevantamiento = null) => {
+  const pasos = flujo?.pasos || [];
+  if (pasos.length === 0) return [];
+  const filas = [];
+  pasos.forEach((paso, i) => {
+    const movimiento = paso.movimiento || null;
+    const esActual = i === flujo.actual;
+    const observa = Boolean(flujo.observado) && esActual;
+    const puedeRegistrar = esActual && !flujo.observado;
+    const abierto = paso.estado === "actual" || paso.estado === "pendiente";
+    const notas = [paso.norma, paso.nota].map((t) => String(t ?? "").trim()).filter(Boolean);
+    if (paso.alVencer === "silencio_positivo" && paso.estado !== "cumplido") notas.push("Si no responde: posible silencio positivo");
+    filas.push({
+      tipo: "paso",
+      clave: paso.clave,
+      pasoClave: paso.clave,
+      marca: paso.estado,
+      observado: observa,
+      nombre: paso.nombre,
+      desde: Number(paso.plazoDias) > 0 && paso.desde ? (pasos.find((q) => q.clave === paso.desde)?.nombre || "") : "",
+      hecho: movimiento?.fecha || "",
+      responsable: paso.responsable,
+      quien: quienDePaso(paso),
+      ...plazoDePaso(paso),
+      ...vencimiento(abierto && !observa ? paso.fechaLimite : "", hoy),
+      notas,
+      registro: registroDe(movimiento),
+      archivo: movimiento?.archivoId ? { id: movimiento.archivoId, nombre: movimiento.archivoNombre || "Archivo" } : null,
+      movimientoId: movimiento?.id || "",
+      anulados: movimientos.filter((m) => m.pasoClave === paso.clave && m.anulado),
+      puedeRegistrar,
+      puedeObservar: puedeRegistrar && paso.responsable !== "contratista",
+      puedeLevantar: false,
+    });
+    if (observa) {
+      const dias = Number(plazoLevantamiento?.dias) || 0;
+      filas.push({
+        tipo: "subsanar",
+        clave: `${paso.clave}__subsanar`,
+        pasoClave: paso.clave,
+        marca: "actual",
+        observado: false,
+        nombre: "Subsanar observaciones",
+        desde: "",
+        hecho: "",
+        responsable: "contratista",
+        quien: "Contratista",
+        plazo: dias > 0 ? String(dias) : "—",
+        porVerificar: false,
+        dia: dias > 0 ? (plazoLevantamiento.habiles === false ? "calendario" : "hábiles") : "—",
+        ...vencimiento(flujo.levantamientoLimite || "", hoy),
+        notas: [],
+        registro: "",
+        archivo: null,
+        movimientoId: "",
+        anulados: [],
+        puedeRegistrar: false,
+        puedeObservar: false,
+        puedeLevantar: true,
+      });
+    }
+  });
+  return filas;
 };

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { MENSAJES_REGISTRO, tipoMovimientoDePaso, validarRegistro, guardarRegistroMinimo } from "./pasosTabla.js";
+import { MENSAJES_REGISTRO, tipoMovimientoDePaso, validarRegistro, guardarRegistroMinimo, filasDePasos } from "./pasosTabla.js";
+import { calcularFlujo, instanciarPasos } from "./flujo.js";
 
 const p = (extra) => ({ clave: "x", responsable: "contratista", tipoRegistro: "presentacion", ...extra });
 
@@ -64,5 +65,56 @@ describe("guardarRegistroMinimo", () => {
     const deps = hacerDeps({ guardarArchivo: vi.fn().mockRejectedValue(new Error("sin espacio")) });
     await expect(guardarRegistroMinimo(datos, deps)).rejects.toThrow("sin espacio");
     expect(deps.registrarMovimiento).not.toHaveBeenCalled();
+  });
+});
+
+// Pasos de ejemplo y ayudantes a nivel de archivo: los reutilizan las pruebas de resumenDeTramite.
+const base = { area: "", habiles: true, alertas: [5, 3, 1], alVencer: "aviso", verificado: false };
+const PASOS = instanciarPasos([
+  { ...base, clave: "asiento", nombre: "Asiento de inicio", responsable: "contratista", tipoRegistro: "asiento", plazoDias: 0, desde: null, norma: "Cuaderno de obra" },
+  { ...base, clave: "solicitud", nombre: "Presentar la solicitud", responsable: "contratista", tipoRegistro: "presentacion", plazoDias: 10, desde: "asiento", verificado: true, norma: "Reglamento, art. X", nota: "Dentro del plazo" },
+  { ...base, clave: "informe", nombre: "Informe de la supervisión", responsable: "supervision", tipoRegistro: "respuesta", plazoDias: 0, desde: "solicitud" },
+  { ...base, clave: "pronunciamiento", nombre: "Pronunciamiento de la entidad", responsable: "entidad", area: "asesoria_legal", tipoRegistro: "respuesta", plazoDias: 0, desde: "informe", alVencer: "silencio_positivo" },
+]);
+const HOY = "2026-11-24";
+const flujoDe = (movs, extra = {}) => calcularFlujo({ pasos: PASOS, ...extra }, movs, { feriados: [], hoy: HOY });
+const mov = (extra) => ({ id: "m", pasoClave: "asiento", tipo: "asiento", fecha: "2026-11-12", ...extra });
+
+describe("filasDePasos", () => {
+  it("sin movimientos, solo el primer paso se puede registrar", () => {
+    const filas = filasDePasos(flujoDe([]), [], HOY);
+    expect(filas.map((f) => f.marca)).toEqual(["actual", "pendiente", "pendiente", "pendiente"]);
+    expect(filas.filter((f) => f.puedeRegistrar).map((f) => f.clave)).toEqual(["asiento"]);
+    expect(filas[0]).toMatchObject({ plazo: "—", porVerificar: false, dia: "—", notas: ["Cuaderno de obra"], puedeObservar: false });
+    expect(filas[1]).toMatchObject({ plazo: "10", porVerificar: false, dia: "hábiles", desde: "Asiento de inicio", notas: ["Reglamento, art. X", "Dentro del plazo"] });
+    expect(filas[2]).toMatchObject({ plazo: "por verificar", porVerificar: true });
+    expect(filas[3]).toMatchObject({ quien: "Entidad · Asesoría Legal", notas: ["Si no responde: posible silencio positivo"] });
+  });
+  it("muestra un movimiento antiguo con su asiento y calcula el vencimiento siguiente", () => {
+    const m = mov({ asientoCO: "112", archivoId: "f1", archivoNombre: "foto.jpg" });
+    const filas = filasDePasos(flujoDe([m]), [m], HOY);
+    expect(filas[0]).toMatchObject({ marca: "cumplido", hecho: "2026-11-12", registro: "Asiento 112", archivo: { id: "f1", nombre: "foto.jpg" }, movimientoId: "m", puedeRegistrar: false });
+    expect(filas[1]).toMatchObject({ marca: "actual", puedeRegistrar: true, vence: "2026-11-26", venceTexto: "en 2 día(s)", nivelVence: "pronto" });
+  });
+  it("ofrece Observado solo en pasos de supervisión o entidad", () => {
+    const movs = [mov({ id: "m1" }), mov({ id: "m2", pasoClave: "solicitud", tipo: "presentado", fecha: "2026-11-16" })];
+    const filas = filasDePasos(flujoDe(movs), movs, HOY);
+    expect(filas[2]).toMatchObject({ clave: "informe", puedeRegistrar: true, puedeObservar: true });
+  });
+  it("un movimiento anulado no cuenta, queda en la lista y no deja valores indefinidos", () => {
+    const m = mov({ numeroDocumento: "A-1", anulado: true, motivoAnulacion: "error" });
+    const filas = filasDePasos(flujoDe([m]), [m], HOY);
+    expect(filas[0]).toMatchObject({ marca: "actual", registro: "", movimientoId: "" });
+    expect(filas[0].anulados).toHaveLength(1);
+    expect(Object.values(filas[0])).not.toContain(undefined);
+  });
+  it("con el hito observado agrega la fila Subsanar observaciones y no ofrece Registrar", () => {
+    const movs = [mov({ id: "m1" }), mov({ id: "m2", pasoClave: "solicitud", tipo: "presentado", fecha: "2026-11-16" }), mov({ id: "m3", pasoClave: "informe", tipo: "observado", fecha: "2026-11-18" })];
+    const plazoLev = { dias: 5, habiles: true };
+    const filas = filasDePasos(flujoDe(movs, { plazoLevantamiento: plazoLev }), movs, HOY, plazoLev);
+    expect(filas.map((f) => f.clave)).toEqual(["asiento", "solicitud", "informe", "informe__subsanar", "pronunciamiento"]);
+    expect(filas[2]).toMatchObject({ observado: true, puedeRegistrar: false });
+    expect(filas[3]).toMatchObject({ tipo: "subsanar", pasoClave: "informe", nombre: "Subsanar observaciones", quien: "Contratista", plazo: "5", dia: "hábiles", vence: "2026-11-25", venceTexto: "en 1 día(s)", puedeLevantar: true });
+    expect(filas.some((f) => f.puedeRegistrar)).toBe(false);
   });
 });
