@@ -275,7 +275,6 @@ src/
   lib/flujo.js               motor de pasos: plazos, observaciones, estado
   lib/pasosSemilla.js        secuencias iniciales de cada trámite
   lib/catalogo.js            catálogo (semilla y generación de hitos)
-  lib/cargos.js              tipos de documento del flujo (para movimientos)
   lib/migracion.js           migración de v6 a v7
   lib/store.js               persistencia local, permisos, historial, trámites, movimientos, alertas
   lib/archivos.js            guardar, descargar y eliminar archivos (IndexedDB en local, Drive en la nube)
