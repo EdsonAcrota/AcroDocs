@@ -85,6 +85,20 @@
 .kb-tarjeta:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .kb-vacio { padding: 14px 4px; text-align: center; color: var(--muted); font-size: 13px; }
 
+.kb-nombre { display: block; margin: 2px 0 8px; font-size: 13.5px; color: var(--ink); }
+.kb-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* ---------- Conmutador Tabla | Kanban ---------- */
+.conmutador-vista { display: inline-flex; flex: none; padding: 2px; background: #efe8da; border-radius: var(--radio-pill); }
+.conmutador-vista button {
+  min-height: 32px; padding: 6px 14px; border: 0; border-radius: var(--radio-pill); background: transparent;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.conmutador-vista button.activo { background: #fff; color: var(--blue-deep); box-shadow: 0 1px 3px rgba(80, 60, 30, .15); }
+@media (pointer: coarse) {
+  .conmutador-vista button { min-height: 40px; }
+}
+
 /* ---------- Menú de acciones ---------- */
 .menu-acciones { position: relative; display: inline-block; }
 .menu-acciones-lista {

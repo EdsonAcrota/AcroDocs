@@ -15,7 +15,8 @@ import {
 import { diasEntre } from "../lib/fechas.js";
 import { faltantes, estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
 import { colorEstadoHito, colorDeGrupo } from "../lib/estados.js";
-import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, Avatar, MenuAcciones } from "../components/tablero/index.js";
+import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
+import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, Avatar, MenuAcciones, Kanban } from "../components/tablero/index.js";
 import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
 import {
   guardarArchivo, descargarArchivo, descargarComoZip, eliminarArchivo, formatearTamano, iconoArchivo,
@@ -105,6 +106,9 @@ export default function TramiteDetalle() {
   const [filtroDocs, setFiltroDocs] = useState("Todos");
   const [filtroTipo, setFiltroTipo] = useState("Todos");
   const [colapsadas, setColapsadas] = useState([]);
+  // Vista del expediente: "tabla" o "kanban". Se recuerda en este navegador.
+  const [vista, setVista] = useState(leerVista);
+  const cambiarVista = (nueva) => { setVista(nueva); guardarVista(nueva); };
   const [tareaId, setTareaId] = useState(searchParams.get("tarea") || null);
   const [subiendo, setSubiendo] = useState("");
   const [errorArchivo, setErrorArchivo] = useState("");
@@ -1152,6 +1156,10 @@ export default function TramiteDetalle() {
               </div>
             </div>
             <div className="checklist-toolbar">
+              <div className="conmutador-vista" role="group" aria-label="Vista del expediente">
+                <button type="button" className={vista === "tabla" ? "activo" : ""} aria-pressed={vista === "tabla"} onClick={() => cambiarVista("tabla")}>Tabla</button>
+                <button type="button" className={vista === "kanban" ? "activo" : ""} aria-pressed={vista === "kanban"} onClick={() => cambiarVista("kanban")}>Kanban</button>
+              </div>
               <input placeholder="Buscar por código, hito, documento o responsable…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
               <select value={filtroEtapa} onChange={(e) => setFiltroEtapa(e.target.value)}>
                 <option value="Todas">Todas las etapas</option>
@@ -1186,7 +1194,41 @@ export default function TramiteDetalle() {
 
           {notaCatalogo && <div className="nota-info">{notaCatalogo}</div>}
 
-          {grupos.map((grupo) => {
+          {vista === "kanban" && (
+            <>
+              {items.some((i) => i.estado === "No aplica") && (
+                <div className="nota-info">Los hitos «No aplica» solo se ven en la vista Tabla.</div>
+              )}
+              <Kanban
+                columnas={repartirEnColumnas(itemsFiltrados)}
+                onAbrir={abrirTarea}
+                renderTarjeta={(t) => {
+                  const venc = estadoVencimiento(t);
+                  const requeridos = t.docsRequeridos?.length || 0;
+                  const cargados = t.documentos?.length || 0;
+                  const claseDocs = requeridos === 0 ? "" : faltantes(t).length === 0 ? "ok" : cargados === 0 ? "cero" : "no";
+                  return (
+                    <>
+                      <div className="tb-codigo">{t.codigo}</div>
+                      <strong className="kb-nombre">{t.nombre}</strong>
+                      <div className="kb-pie">
+                        <span className="badge gris" title={t.etapaNombre}>{t.etapaCodigo}</span>
+                        {t.responsable && <Avatar texto={t.responsable} titulo={t.responsable} />}
+                        {t.fecha_limite && (
+                          <span className={`badge ${venc === "vencido" ? "rojo" : venc === "por-vencer" ? "ambar" : "gris"}`}>
+                            {textoVencimiento(t)}
+                          </span>
+                        )}
+                        {requeridos > 0 && <span className={`docs-chip ${claseDocs}`}>{cargados}/{requeridos} docs</span>}
+                      </div>
+                    </>
+                  );
+                }}
+              />
+            </>
+          )}
+
+          {vista === "tabla" && grupos.map((grupo) => {
             const s = stats.get(grupo.codigo) || { total: 0, hechos: 0, docsPend: 0 };
             const pct = s.total ? Math.round((s.hechos / s.total) * 100) : 0;
             // El color de cada etapa sale de su posición entre todas las etapas, no entre las filtradas.
@@ -1298,7 +1340,7 @@ export default function TramiteDetalle() {
             );
           })}
 
-          {grupos.length === 0 && (
+          {vista === "tabla" && grupos.length === 0 && (
             <div className="tarjeta"><div className="vacio">No hay hitos que coincidan con los filtros.</div></div>
           )}
         </div>
