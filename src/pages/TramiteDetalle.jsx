@@ -18,7 +18,7 @@ import { avanceRequisitos, estadoRequisito, faltantes } from "../lib/requisitos.
 import { colorEstadoHito, colorEstadoContrato, colorDeGrupo } from "../lib/estados.js";
 import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
 import { resumenDeTramite } from "../lib/pasosTabla.js";
-import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, Avatar, MenuAcciones, Kanban } from "../components/tablero/index.js";
+import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, MenuAcciones, Kanban } from "../components/tablero/index.js";
 import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
 import {
   guardarArchivo, descargarArchivo, descargarComoZip, eliminarArchivo, formatearTamano, iconoArchivo,
@@ -36,9 +36,9 @@ const fmt = (n) => new Intl.NumberFormat("es-PE", { style: "currency", currency:
 const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 const ESTADOS = ["Pendiente", "En revisión", "Completado", "Observado", "No aplica"];
 
-// Columnas del expediente en vista Tabla: hito, estado, responsable, documentos, plazo y acciones.
-const COLUMNAS_HITO = "minmax(0,2.6fr) 118px 70px 140px 130px 150px";
-const ENCABEZADOS_HITO = ["Hito", "Estado", "Resp.", "Documentos", "Plazo", ""];
+// Columnas del expediente en vista Tabla: hito, estado, documentos, plazo y acciones.
+const COLUMNAS_HITO = "minmax(0,2.6fr) 118px 140px 130px 150px";
+const ENCABEZADOS_HITO = ["Hito", "Estado", "Documentos", "Plazo", ""];
 
 // "Hito de catálogo", "Hito recurrente", "Hito eventual", "Hito opcional" o "Hito propio".
 const etiquetaClase = (item) => (item.tipo === "tramite" ? "Trámite" : CLASES_HITO[claseDeHito(item)].etiqueta);
@@ -96,13 +96,11 @@ export default function TramiteDetalle() {
   // actúa en los suyos). Se calcula una vez por contrato: leer el almacén es caro.
   const permiso = useMemo(
     () => Object.fromEntries(
-      ["editar", "eliminar", "agregar", "estado", "plazos", "borrar_hito", "subir", "reemplazar", "borrar_doc", "descargar", "catalogo", "registrar", "corregir"]
+      ["editar", "eliminar", "agregar", "estado", "borrar_hito", "subir", "reemplazar", "borrar_doc", "descargar", "catalogo", "registrar", "corregir"]
         .map((clave) => [clave, puede(clave, id)])
     ),
     [id]
   );
-  // Iniciar un trámite lo puede hacer quien registra movimientos (o quien agrega hitos).
-  const puedeIniciarTramite = Boolean(permiso.registrar || permiso.agregar);
   const [tramite, setTramite] = useState(getTramite(id));
   const [errorTramite, setErrorTramite] = useState("");
   const [items, setItems] = useState(listItems(id));
@@ -237,7 +235,6 @@ export default function TramiteDetalle() {
       const coincideTexto = !texto || [
         i.codigo,
         i.nombre,
-        i.responsable,
         i.etapaNombre,
         i.seccionNombre,
         ...(i.docsRequeridos || []),
@@ -893,7 +890,7 @@ export default function TramiteDetalle() {
   };
 
   // Sin ningún permiso de edición el hito se muestra solo para consulta.
-  const sinEdicion = !["estado", "plazos", "subir", "reemplazar", "borrar_doc", "borrar_hito"].some((clave) => permiso[clave]);
+  const sinEdicion = !["estado", "subir", "reemplazar", "borrar_doc", "borrar_hito"].some((clave) => permiso[clave]);
 
   // Fila de un archivo con sus acciones y, si tiene, la lista de versiones anteriores.
   const renderArchivo = (doc, conTipo) => {
@@ -979,7 +976,7 @@ export default function TramiteDetalle() {
           )}
           {permiso.descargar && <button className="btn" onClick={descargarExpediente}>Descargar expediente</button>}
           <button className="btn" onClick={() => window.print()}>Imprimir</button>
-          {puedeIniciarTramite && (
+          {permiso.agregar && (
             <button className="btn primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>
           )}
           {permiso.eliminar && (
@@ -1158,7 +1155,7 @@ export default function TramiteDetalle() {
                 <h3>Trámites del contrato</h3>
                 <span className="ref">Cada trámite sigue sus pasos según la norma, con su plazo y quién lo tiene. Toca uno para registrar un paso.</span>
               </div>
-              {puedeIniciarTramite && <button className="btn mini primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>}
+              {permiso.agregar && <button className="btn mini primario" onClick={abrirNuevoTramite}>+ Nuevo trámite</button>}
             </div>
             <div className="cuerpo">
               {tramitesNormativos.length === 0 ? (
@@ -1229,7 +1226,7 @@ export default function TramiteDetalle() {
                 <button type="button" className={vista === "tabla" ? "activo" : ""} aria-pressed={vista === "tabla"} onClick={() => cambiarVista("tabla")}>Tabla</button>
                 <button type="button" className={vista === "kanban" ? "activo" : ""} aria-pressed={vista === "kanban"} onClick={() => cambiarVista("kanban")}>Kanban</button>
               </div>
-              <input placeholder="Buscar por código, hito, documento o responsable…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+              <input placeholder="Buscar por código, hito o documento…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
               <select value={filtroEtapa} onChange={(e) => setFiltroEtapa(e.target.value)}>
                 <option value="Todas">Todas las etapas</option>
                 {etapas.map((e) => <option key={e.codigo} value={e.codigo}>{e.codigo} · {e.nombre}</option>)}
@@ -1252,7 +1249,6 @@ export default function TramiteDetalle() {
                 <MenuAcciones
                   etiqueta="+ Hito"
                   opciones={[
-                    { texto: "Hito eventual", onClick: () => { setEventualSel(""); setModalEventual(true); } },
                     { texto: "Hito opcional", onClick: () => setModalOpcional(true) },
                     { texto: "Hito propio", onClick: () => setModalHito(true) },
                   ]}
@@ -1281,7 +1277,6 @@ export default function TramiteDetalle() {
                       <strong className="kb-nombre">{t.nombre}</strong>
                       <div className="kb-pie">
                         <span className="badge gris" title={t.etapaNombre}>{t.etapaCodigo}</span>
-                        {t.responsable && <Avatar texto={t.responsable} titulo={t.responsable} />}
                         {t.fecha_limite && (
                           <span className={`badge ${venc === "vencido" ? "rojo" : venc === "por-vencer" ? "ambar" : "gris"}`}>
                             {textoVencimiento(t)}
@@ -1360,9 +1355,6 @@ export default function TramiteDetalle() {
                             </div>
                             <div className="tb-celda centro">
                               <EstadoCelda texto={t.estado} color={colorEstadoHito(t.estado)} />
-                            </div>
-                            <div className="tb-celda centro">
-                              {t.responsable ? <Avatar texto={t.responsable} titulo={t.responsable} /> : <span className="ref">—</span>}
                             </div>
                             <div className="tb-celda centro fila-h">
                               {t.estado === "No aplica" ? <span className="ref">—</span> : (
