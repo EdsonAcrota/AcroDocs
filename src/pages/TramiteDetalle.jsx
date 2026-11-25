@@ -1478,51 +1478,6 @@ export default function TramiteDetalle() {
               {errorArchivo && <div className="alerta">{errorArchivo}</div>}
 
               <React.Fragment key={tarea.id}>
-              <Plegable
-                titulo="Estado y responsable"
-                resumen={`${tarea.estado || "Pendiente"}${tarea.responsable ? ` · ${tarea.responsable}` : ""}`}
-                abierto
-                recordar="hito-estado"
-              >
-                <div className="grid-form">
-                  {tarea.pasos?.length ? (
-                    <div className="campo-grupo">
-                      <span className="campo">Estado del hito</span>
-                      <div className="chips">
-                        <span className="badge azul">{tarea.estado}</span>
-                        {permiso.estado && (tarea.estado === "No aplica"
-                          ? <button type="button" className="btn mini" onClick={() => cambiarItem({ estado: "Pendiente" })}>Reabrir</button>
-                          : <button type="button" className="btn mini" onClick={() => cambiarItem({ estado: "No aplica" })}>Marcar como No aplica</button>)}
-                      </div>
-                      <span className="ref">Lo determinan los pasos del trámite.</span>
-                    </div>
-                  ) : (
-                    <label className="campo-grupo">
-                      <span className="campo">Estado del hito</span>
-                      <select disabled={!permiso.estado} value={tarea.estado || "Pendiente"} onChange={(e) => cambiarItem({ estado: e.target.value })}>
-                        {ESTADOS.map((e) => <option key={e}>{e}</option>)}
-                      </select>
-                    </label>
-                  )}
-                  <label className="campo-grupo">
-                    <span className="campo">Responsable</span>
-                    <input disabled={!permiso.estado} value={tarea.responsable || ""} onChange={(e) => cambiarItem({ responsable: e.target.value })} placeholder="Área o persona responsable" />
-                  </label>
-                  <label className="campo-grupo">
-                    <span className="campo">Fecha de presentación</span>
-                    <input disabled={!permiso.estado} type="date" value={tarea.fecha || ""} onChange={(e) => cambiarItem({ fecha: e.target.value })} />
-                  </label>
-                  <label className="campo-grupo">
-                    <span className="campo">Fecha límite</span>
-                    <input disabled={!permiso.plazos || Boolean(tarea.pasos?.length)} type="date" value={tarea.fecha_limite || ""} onChange={(e) => cambiarItem({ fecha_limite: e.target.value })} />
-                  </label>
-                  <label className="campo-grupo ancho-completo">
-                    <span className="campo">Observación / sustento</span>
-                    <textarea disabled={!permiso.estado} rows="2" value={tarea.observacion || ""} onChange={(e) => cambiarItem({ observacion: e.target.value })} placeholder="Anotaciones, número de expediente, cargo de recepción…" />
-                  </label>
-                </div>
-              </Plegable>
-
               <Plegable titulo="Norma y plazos" resumen={textoVencimiento(tarea)} recordar="hito-norma">
                 <div className={`plazo-caja ${estadoVencimiento(tarea)}`}>
                   <div>
