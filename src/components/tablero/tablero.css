@@ -70,6 +70,8 @@
 .tb-celda.centro { align-items: center; text-align: center; }
 .tb-celda.fila-h { flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
 .tb-celda .estado-celda { width: 100%; }
+/* Un tablero dentro de una tarjeta no repite el borde ni la sombra. */
+.tarjeta .tb { box-shadow: none; margin-bottom: 0; }
 
 /* ---------- Kanban ---------- */
 .kanban { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }

@@ -1,14 +1,27 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   listTramites, listItems, resumenTramite, alertasPanel, tareasPanel, hoyISO, puede, nombreEjecutor, getSession,
 } from "../lib/store.js";
 import { diasEntre, saludoPorHora } from "../lib/fechas.js";
+import { GrupoTablero, Tablero, FilaTablero, EstadoCelda } from "../components/tablero/index.js";
+
+const COLUMNAS_PANEL = "minmax(0,1fr) 110px 80px";
+
+// Plazo de una tarea del Panel como celda de estado.
+const plazoTarea = (t) => {
+  if (t.dias === null || t.dias === undefined) return { texto: "Sin plazo", color: "gris" };
+  if (t.dias < 0) return { texto: "Vencida", color: "rojo" };
+  if (t.dias === 0) return { texto: "Vence hoy", color: "ambar" };
+  return { texto: `En ${t.dias} día(s)`, color: "ambar" };
+};
 
 const fmt = (n) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", maximumFractionDigits: 0 }).format(n || 0);
 const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 
 export default function Panel() {
+  const navigate = useNavigate();
+  const detenerClic = (e) => e.stopPropagation();
   // Las alertas de vencimiento son para los roles con `alertas`, y solo sobre los
   // contratos que el usuario ve (listTramites y tareasConPlazo ya filtran).
   const verAlertas = puede("alertas");
@@ -31,11 +44,11 @@ export default function Panel() {
     }
   }
   const GRUPOS = [
-    ["te_toca", "Te toca"],
-    ["otra_parte", "Plazo vencido de la otra parte"],
-    ["sin_pasos", "Otros hitos"],
-    ["plazo_sin_definir", "Plazos por definir"],
-    ["contrato", "Contratos por terminar"],
+    ["te_toca", "Te toca", "violeta"],
+    ["otra_parte", "Plazo vencido de la otra parte", "rojo"],
+    ["sin_pasos", "Otros hitos", "azul"],
+    ["plazo_sin_definir", "Plazos por definir", "gris"],
+    ["contrato", "Contratos por terminar", "naranja"],
   ];
 
   const recientes = tramites.slice(0, 5);
@@ -71,18 +84,25 @@ export default function Panel() {
           </div>
           <div className="cuerpo">
             {tareas.length === 0 && <div className="vacio">No hay pasos pendientes a tu cargo.</div>}
-            {tareas.slice(0, 8).map((t) => (
-              <div key={t.itemId} className={`alerta-item ${t.dias !== null && t.dias < 0 ? "rojo" : "ambar"}`}>
-                <span className="punto" />
-                <div>
-                  <strong>{t.pasoNombre}</strong>
-                  <div className="ref">{t.prefijo} · {t.responsableTexto}{t.fechaLimite ? ` · vence ${fecha(t.fechaLimite)}` : ""}</div>
-                  {t.observado && <div className="ref">Observación pendiente de levantamiento.</div>}
-                  {t.silencioVencido && <div className="ref">Posible aprobación por silencio positivo.</div>}
-                </div>
-                <Link className="btn mini" to={t.url}>Abrir</Link>
-              </div>
-            ))}
+            {tareas.length > 0 && (
+              <Tablero columnas={COLUMNAS_PANEL}>
+                {tareas.slice(0, 8).map((t) => {
+                  const plazo = plazoTarea(t);
+                  return (
+                    <FilaTablero key={t.itemId} color={t.dias !== null && t.dias < 0 ? "rojo" : "ambar"} onAbrir={() => navigate(t.url)}>
+                      <div className="tb-celda principal">
+                        <strong>{t.pasoNombre}</strong>
+                        <div className="ref">{t.prefijo} · {t.responsableTexto}{t.fechaLimite ? ` · vence ${fecha(t.fechaLimite)}` : ""}</div>
+                        {t.observado && <div className="ref">Observación pendiente de levantamiento.</div>}
+                        {t.silencioVencido && <div className="ref">Posible aprobación por silencio positivo.</div>}
+                      </div>
+                      <div className="tb-celda centro"><EstadoCelda texto={plazo.texto} color={plazo.color} /></div>
+                      <div className="tb-celda centro solo-pc"><Link className="btn mini" to={t.url} onClick={detenerClic}>Abrir</Link></div>
+                    </FilaTablero>
+                  );
+                })}
+              </Tablero>
+            )}
             {tareas.length > 8 && <div className="ref">Hay {tareas.length - 8} tareas más.</div>}
           </div>
         </div>
@@ -95,21 +115,27 @@ export default function Panel() {
           </div>
           <div className="cuerpo">
             {alertas.length === 0 && <div className="vacio">No hay plazos próximos ni vencidos.</div>}
-            {GRUPOS.map(([grupo, titulo]) => {
+            {GRUPOS.map(([grupo, titulo, colorGrupo]) => {
               const lista = alertas.filter((a) => a.grupo === grupo);
               if (lista.length === 0) return null;
               return (
-                <div key={grupo}>
-                  <div className="ref" style={{ margin: "10px 0 2px", fontWeight: 600 }}>{titulo} · {lista.length}</div>
-                  {lista.slice(0, 6).map((a, i) => (
-                    <div key={i} className={`alerta-item ${a.nivel}`}>
-                      <span className="punto" />
-                      <div>{a.texto}</div>
-                      <Link className="btn mini" to={a.url}>Abrir</Link>
-                    </div>
-                  ))}
+                <GrupoTablero key={grupo} nombre={titulo} color={colorGrupo} resumen={`${lista.length}`}>
+                  <Tablero columnas={COLUMNAS_PANEL}>
+                    {lista.slice(0, 6).map((a, i) => {
+                      const color = a.nivel === "rojo" ? "rojo" : "ambar";
+                      return (
+                        <FilaTablero key={i} color={color} onAbrir={() => navigate(a.url)}>
+                          <div className="tb-celda principal">{a.texto}</div>
+                          <div className="tb-celda centro">
+                            <EstadoCelda texto={a.nivel === "rojo" ? "Urgente" : "Atención"} color={color} />
+                          </div>
+                          <div className="tb-celda centro solo-pc"><Link className="btn mini" to={a.url} onClick={detenerClic}>Abrir</Link></div>
+                        </FilaTablero>
+                      );
+                    })}
+                  </Tablero>
                   {lista.length > 6 && <div className="ref">Hay {lista.length - 6} más en esta categoría.</div>}
-                </div>
+                </GrupoTablero>
               );
             })}
           </div>
