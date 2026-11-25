@@ -147,3 +147,13 @@
   }
   .kb-col { scroll-snap-align: start; }
 }
+
+/* ---------- Impresión ---------- */
+@media print {
+  .tb { box-shadow: none; border-color: #b9c2be; }
+  .tb-fila { min-height: 0; }
+  .grupo-tb { break-inside: auto; }
+  .kanban { display: block; }
+  .kb-col { margin-bottom: 10px; background: #fff; border: 1px solid #b9c2be; break-inside: auto; }
+  .kb-tarjeta { box-shadow: none; }
+}
