@@ -29,3 +29,26 @@ export const validarRegistro = ({ numero, archivo, fecha }, hoy) => {
   if (fecha > hoy) return { ok: false, error: MENSAJES_REGISTRO.fechaFutura };
   return { ok: true, error: "" };
 };
+
+// Guarda un registro: sube el archivo (si hay) y crea el movimiento. Si el movimiento falla se
+// borra el archivo recién subido para no dejarlo huérfano; si el archivo falla no se registra nada.
+// `deps` recibe guardarArchivo, eliminarArchivo y registrarMovimiento (de archivos.js y store.js).
+export const guardarRegistroMinimo = async (datos, deps) => {
+  const { itemId, tramiteId, pasoClave, tipo, fecha, numero, archivo } = datos;
+  const subido = archivo
+    ? await deps.guardarArchivo(archivo, { tramiteId, tareaId: itemId, tipoDoc: "Movimiento", nombre: archivo.name, permiso: "registrar" })
+    : null;
+  try {
+    return deps.registrarMovimiento(itemId, {
+      pasoClave,
+      tipo,
+      fecha,
+      numeroDocumento: String(numero ?? "").trim(),
+      archivoId: subido?.archivoId,
+      archivoNombre: subido?.nombre,
+    });
+  } catch (error) {
+    if (subido) await deps.eliminarArchivo(subido.archivoId).catch(() => {});
+    throw error;
+  }
+};
