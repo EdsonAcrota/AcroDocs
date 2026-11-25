@@ -804,14 +804,15 @@ export const getItem = (id) => read().items.find((i) => i.id === id) || null;
 export const updateItem = (id, cambios) => {
   const data = read();
   const actual = data.items.find((i) => i.id === id);
-  // En un hito con pasos el estado lo marcan los pasos: solo se puede dar por "No
-  // aplica" o reabrir (§5.9 regla 5).
-  if (actual?.pasos?.length && cambios && cambios.estado !== undefined && !["No aplica", "Pendiente"].includes(cambios.estado)) {
-    throw new Error("El estado de este hito lo determinan sus pasos. Registra el movimiento del paso.");
+  // El estado sale de lo que ocurre: en un hito con pasos lo marcan los pasos; uno sin pasos solo
+  // queda Pendiente o Completado (al subir el documento que lo completa o con «Marcar completado»).
+  if (cambios && cambios.estado !== undefined) {
+    if (actual?.pasos?.length) throw new Error("El estado de este hito lo determinan sus pasos. Registra el movimiento del paso.");
+    if (!["Pendiente", "Completado"].includes(cambios.estado)) throw new Error("Un hito solo puede quedar Pendiente o Completado.");
   }
   data.items = data.items.map((i) => (i.id === id ? { ...i, ...cambios } : i));
   const item = data.items.find((i) => i.id === id) || null;
-  if (item?.pasos?.length && cambios && (cambios.estado === "Pendiente" || cambios.pasos !== undefined)) sincronizarItemEn(data, item);
+  if (item?.pasos?.length && cambios?.pasos !== undefined) sincronizarItemEn(data, item);
   // El trámite es el flujo completo hasta el cumplimiento del hito: al cerrar
   // el hito, sus trámites se archivan automáticamente (§4 del documento de buenas prácticas).
   archivarTramitesDe(data, item);

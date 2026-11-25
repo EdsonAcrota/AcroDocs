@@ -4,8 +4,11 @@
 // Orden de los grupos del tablero de Contratos.
 export const ESTADOS_CONTRATO = ["En ejecución", "Suscrito", "Paralizado", "Recepcionado", "Liquidado"];
 
-// Columnas de la vista Kanban del expediente. "No aplica" no tiene columna.
-export const COLUMNAS_KANBAN = ["Pendiente", "En revisión", "Observado", "Completado"];
+// Estados de un hito. «En revisión» y «Observado» solo los ponen los pasos del trámite; a mano un
+// hito sin pasos solo queda Pendiente o Completado. Los hitos antiguos marcados «No aplica» conservan
+// ese estado, pero ya no se ofrece y no tiene columna en el Kanban.
+export const ESTADOS_HITO = ["Pendiente", "En revisión", "Observado", "Completado"];
+export const COLUMNAS_KANBAN = ESTADOS_HITO;
 
 // Colores que rotan por posición entre las etapas del expediente y los avatares.
 export const COLORES_GRUPO = ["violeta", "marca", "azul", "verde", "naranja", "rosa"];

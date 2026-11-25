@@ -15,7 +15,7 @@ import {
 import { diasEntre } from "../lib/fechas.js";
 import { estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
 import { avanceRequisitos, estadoRequisito, faltantes } from "../lib/requisitos.js";
-import { colorEstadoHito, colorEstadoContrato, colorDeGrupo } from "../lib/estados.js";
+import { colorEstadoHito, colorEstadoContrato, colorDeGrupo, ESTADOS_HITO } from "../lib/estados.js";
 import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
 import { resumenDeTramite } from "../lib/pasosTabla.js";
 import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, MenuAcciones, Kanban } from "../components/tablero/index.js";
@@ -34,7 +34,6 @@ const ROTULO_TIPO_CATALOGO = { hito: "hito de catálogo", recurrente: "hito recu
 
 const fmt = (n) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", maximumFractionDigits: 0 }).format(n || 0);
 const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" }) : "—");
-const ESTADOS = ["Pendiente", "En revisión", "Completado", "Observado", "No aplica"];
 
 // Columnas del expediente en vista Tabla: hito, estado, documentos, plazo y acciones.
 const COLUMNAS_HITO = "minmax(0,2.6fr) 118px 140px 130px 150px";
@@ -1233,7 +1232,8 @@ export default function TramiteDetalle() {
               </select>
               <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
                 <option value="Todos">Todos los estados</option>
-                {ESTADOS.map((e) => <option key={e}>{e}</option>)}
+                {ESTADOS_HITO.map((e) => <option key={e}>{e}</option>)}
+                {items.some((i) => i.estado === "No aplica") && <option>No aplica</option>}
               </select>
               <select value={filtroDocs} onChange={(e) => setFiltroDocs(e.target.value)}>
                 <option value="Todos">Todos los documentos</option>

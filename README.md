@@ -139,7 +139,7 @@ Paso                              Quién        Plazo          Día      Vence  
 - **Observaciones:** en los pasos de supervisión y entidad aparece **“Observado”**, con el mismo registro mínimo. El contratista las levanta desde la fila **“Subsanar observaciones”** (con su propio plazo) y el trámite vuelve al paso que observó. Se cuenta cada ronda y cada observación queda a la vista bajo su paso.
 - **Se puede registrar un paso fuera de orden**; los pasos saltados quedan “sin respuesta”.
 - **Anular** un movimiento nunca lo borra: queda tachado con su motivo, el flujo se recalcula y se anota en el historial.
-- El **estado del hito lo determinan los pasos** que se registran; no hay un selector manual.
+- El **estado del hito lo determinan los pasos** que se registran (Pendiente, En revisión, Observado o Completado); no hay un selector manual. Un hito sin pasos solo queda Pendiente o Completado. Ya no existe «No aplica»: si un hito no corresponde al contrato, se quita del expediente; los que ya estaban marcados así se conservan.
 - **Silencio positivo:** si vence el plazo de la entidad para pronunciarse, el sistema **solo avisa** (“Posible aprobación por silencio”, con la fecha). Tú decides y pulsas **“Registrar aprobación por silencio”**; si la entidad responde tarde, su respuesta igual se registra.
 
 Los hitos que ya existían no reciben pasos solos: en su ficha aparece **“Activar seguimiento por pasos”** cuando el catálogo define pasos para ellos.

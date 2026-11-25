@@ -1810,11 +1810,14 @@ describe("seguimiento por pasos", () => {
   it("el estado de un hito con pasos no se cambia a mano, y activarPasos copia los de la plantilla a un hito sin ellos", () => {
     const item = ampliacion();
     expect(() => store.updateItem(item.id, { estado: "Completado" })).toThrow("lo determinan sus pasos");
+    expect(() => store.updateItem(item.id, { estado: "No aplica" })).toThrow("lo determinan sus pasos");
 
     store.agregarPeriodo("t-001", "1.3.2");
     const valorizacion = store.listItems("t-001").find((i) => i.clavePlantilla === "1.3.2" && i.estado !== "Completado");
     store.updateItem(valorizacion.id, { pasos: [] });
     expect(store.flujoDeItem(valorizacion.id)).toBeNull();
+    // Sin pasos, a mano solo queda Pendiente o Completado.
+    expect(() => store.updateItem(valorizacion.id, { estado: "Observado" })).toThrow("Pendiente o Completado");
     expect(store.activarPasos(valorizacion.id).pasos).toHaveLength(3);
     expect(store.flujoDeItem(valorizacion.id).actual).toBe(0);
   });
