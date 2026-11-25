@@ -1249,6 +1249,7 @@ export default function TramiteDetalle() {
                 <MenuAcciones
                   etiqueta="+ Hito"
                   opciones={[
+                    { texto: "Hito eventual", onClick: () => { setEventualSel(""); setModalEventual(true); } },
                     { texto: "Hito opcional", onClick: () => setModalOpcional(true) },
                     { texto: "Hito propio", onClick: () => setModalHito(true) },
                   ]}
