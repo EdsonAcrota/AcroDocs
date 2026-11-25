@@ -14,6 +14,8 @@ import {
 } from "../lib/store.js";
 import { diasEntre } from "../lib/fechas.js";
 import { faltantes, estadoVencimiento, textoVencimiento, silencioProducido } from "../lib/vencimiento.js";
+import { colorEstadoHito, colorDeGrupo } from "../lib/estados.js";
+import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, Avatar, MenuAcciones } from "../components/tablero/index.js";
 import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
 import {
   guardarArchivo, descargarArchivo, descargarComoZip, eliminarArchivo, formatearTamano, iconoArchivo,
@@ -28,6 +30,10 @@ const ROTULO_TIPO_CATALOGO = { hito: "hito de catálogo", recurrente: "hito recu
 const fmt = (n) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", maximumFractionDigits: 0 }).format(n || 0);
 const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 const ESTADOS = ["Pendiente", "En revisión", "Completado", "Observado", "No aplica"];
+
+// Columnas del expediente en vista Tabla: hito, estado, responsable, documentos, plazo y acciones.
+const COLUMNAS_HITO = "minmax(0,2.6fr) 118px 70px 140px 130px 150px";
+const ENCABEZADOS_HITO = ["Hito", "Estado", "Resp.", "Documentos", "Plazo", ""];
 
 // "Hito de catálogo", "Hito recurrente", "Hito eventual", "Hito opcional" o "Hito propio".
 const etiquetaClase = (item) => (item.tipo === "tramite" ? "Trámite" : CLASES_HITO[claseDeHito(item)].etiqueta);
@@ -1132,7 +1138,7 @@ export default function TramiteDetalle() {
 
       {tab === "expediente" && (
         <div>
-          <div className="tarjeta">
+          <div className="tarjeta tarjeta-visible">
             <div className="tarjeta-cab">
               <div>
                 <h3>Expediente documentario</h3>
@@ -1165,9 +1171,16 @@ export default function TramiteDetalle() {
                 {Object.entries(CLASES_HITO).map(([clave, c]) => <option key={clave} value={clave}>{c.plural}</option>)}
               </select>
               <span className="contador">{itemsFiltrados.length} de {items.length}</span>
-              {permiso.agregar && <button className="btn mini" onClick={() => { setEventualSel(""); setModalEventual(true); }}>+ Hito eventual</button>}
-              {permiso.agregar && <button className="btn mini" onClick={() => setModalOpcional(true)}>+ Hito opcional</button>}
-              {permiso.agregar && <button className="btn mini" onClick={() => setModalHito(true)}>+ Hito propio</button>}
+              {permiso.agregar && (
+                <MenuAcciones
+                  etiqueta="+ Hito"
+                  opciones={[
+                    { texto: "Hito eventual", onClick: () => { setEventualSel(""); setModalEventual(true); } },
+                    { texto: "Hito opcional", onClick: () => setModalOpcional(true) },
+                    { texto: "Hito propio", onClick: () => setModalHito(true) },
+                  ]}
+                />
+              )}
             </div>
           </div>
 
@@ -1176,24 +1189,21 @@ export default function TramiteDetalle() {
           {grupos.map((grupo) => {
             const s = stats.get(grupo.codigo) || { total: 0, hechos: 0, docsPend: 0 };
             const pct = s.total ? Math.round((s.hechos / s.total) * 100) : 0;
-            const colapsada = colapsadas.includes(grupo.codigo);
+            // El color de cada etapa sale de su posición entre todas las etapas, no entre las filtradas.
+            const colorGrupo = colorDeGrupo(Math.max(0, etapas.findIndex((e) => e.codigo === grupo.codigo)));
             return (
-              <section className="tarjeta etapa-expediente" key={grupo.codigo}>
-                <div className="etapa-cab">
-                  <button className="etapa-toggle" onClick={() => alternarEtapa(grupo.codigo)}>
-                    <span className="etapa-codigo">{grupo.codigo}</span>
-                    <span>{grupo.nombre}</span>
-                    <span className="etapa-flecha">{colapsada ? "▸" : "▾"}</span>
-                  </button>
-                  <div className="etapa-resumen">
-                    <span className="ref">{s.hechos}/{s.total} completados</span>
-                    {s.docsPend > 0 && <span className="badge ambar">{s.docsPend} docs. pendientes</span>}
-                    <div className="barra etapa-barra"><div className="barra-fill" style={{ width: `${pct}%` }} /></div>
-                    <strong>{pct}%</strong>
-                  </div>
-                </div>
-
-                {!colapsada && grupo.secciones.map((seccion) => (
+              <GrupoTablero
+                key={grupo.codigo}
+                codigo={grupo.codigo}
+                nombre={grupo.nombre}
+                color={colorGrupo}
+                resumen={`${s.hechos}/${s.total} completados`}
+                extra={s.docsPend > 0 ? <span className="badge ambar">{s.docsPend} docs. pendientes</span> : null}
+                porcentaje={pct}
+                plegado={colapsadas.includes(grupo.codigo)}
+                onAlternar={() => alternarEtapa(grupo.codigo)}
+              >
+                {grupo.secciones.map((seccion, indiceSeccion) => (
                   <div className="seccion-expediente" key={`${grupo.codigo}-${seccion.codigo}`}>
                     <div className="seccion-cab">
                       <span className="seccion-codigo">{seccion.codigo}</span>
@@ -1210,71 +1220,81 @@ export default function TramiteDetalle() {
                         <button className="btn mini" onClick={() => agregarMes(seccion.codigo)}>{PERIODOS_A_MANO[seccion.codigo]}</button>
                       )}
                     </div>
-                    <div className="tareas-lista">
+                    <Tablero columnas={COLUMNAS_HITO} encabezados={indiceSeccion === 0 ? ENCABEZADOS_HITO : null}>
                       {seccion.tareas.map((t) => {
                         const faltan = faltantes(t);
                         const venc = estadoVencimiento(t);
+                        const nTramites = procedimientos.filter((p) => p.hitoId === t.id).length;
+                        const requeridos = t.docsRequeridos?.length || 0;
+                        const cargados = t.documentos?.length || 0;
+                        const claseDocs = requeridos === 0 ? "" : faltan.length === 0 ? "ok" : cargados === 0 ? "cero" : "no";
+                        const claseVenc = venc === "vencido" ? "texto-rojo" : venc === "por-vencer" ? "texto-ambar" : "";
                         return (
-                          <div
+                          <FilaTablero
                             key={t.id}
-                            className={`tarea-fila ${t.estado === "Completado" ? "completada" : ""}`}
-                            onClick={() => abrirTarea(t)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => { if (e.key === "Enter") abrirTarea(t); }}
+                            color={colorGrupo}
+                            className={t.estado === "Completado" ? "completada" : ""}
+                            onAbrir={() => abrirTarea(t)}
                           >
-                            <div className="tarea-codigo">{t.codigo}</div>
-                            <div className="tarea-cuerpo">
+                            <div className="tb-celda principal">
+                              <div className="tb-codigo">{t.codigo}</div>
                               <div className="tarea-titulo">
                                 <strong>{t.nombre}</strong>
                                 {claseDeHito(t) !== "catalogo" && <InsigniaClase item={t} />}
-                                {procedimientos.filter((p) => p.hitoId === t.id).length > 0 && (
-                                  <span className="badge violeta">{procedimientos.filter((p) => p.hitoId === t.id).length} trámite(s)</span>
-                                )}
+                                {nTramites > 0 && <span className="badge violeta">{nTramites} trámite(s)</span>}
                                 {silencioProducido(t) && <span className="badge rojo">Silencio positivo</span>}
                                 {t.plazoDias > 0 && <span className="badge gris">{t.plazoDias} días {t.plazoHabiles ? "hábiles" : "calendario"}</span>}
                               </div>
-                              <div className="tarea-meta">
-                                {t.estado === "No aplica" ? (
-                                  <span>No aplica: no requiere documentos</span>
-                                ) : (
-                                  <>
-                                    <span>{t.documentos?.length || 0}/{t.docsRequeridos?.length || 0} documentos</span>
-                                    {faltan.length > 0 && <span className="texto-ambar">{faltan.length} requisito(s) sin archivo</span>}
-                                  </>
-                                )}
-                                {t.responsable && <span>Responsable: {t.responsable}</span>}
-                                {t.fecha_limite && t.estado !== "No aplica" && (
-                                  <span className={venc === "vencido" ? "texto-rojo" : venc === "por-vencer" ? "texto-ambar" : ""}>
-                                    {textoVencimiento(t)} · {fecha(t.fecha_limite)}
-                                  </span>
-                                )}
-                                {t.norma && <span>{t.norma}</span>}
-                              </div>
+                              {t.norma && <div className="ref">{t.norma}</div>}
                             </div>
-                            <div className="tarea-lado">
+                            <div className="tb-celda centro">
+                              <EstadoCelda texto={t.estado} color={colorEstadoHito(t.estado)} />
+                            </div>
+                            <div className="tb-celda centro">
+                              {t.responsable ? <Avatar texto={t.responsable} titulo={t.responsable} /> : <span className="ref">—</span>}
+                            </div>
+                            <div className="tb-celda centro fila-h">
+                              {t.estado === "No aplica" ? <span className="ref">—</span> : (
+                                <>
+                                  <span
+                                    className={`docs-chip ${claseDocs}`}
+                                    title={faltan.length > 0 ? `${faltan.length} requisito(s) sin archivo` : "Sin requisitos pendientes"}
+                                  >
+                                    {cargados}/{requeridos}
+                                  </span>
+                                  <span className="mini-archivos solo-pc">
+                                    {(t.documentos || []).slice(0, 3).map((d) => (
+                                      <span key={d.id} className="mini-archivo" title={d.nombre}>{iconoArchivo(d.mime, d.nombre)}</span>
+                                    ))}
+                                    {cargados > 3 && <span className="mini-archivo">+{cargados - 3}</span>}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            <div className={`tb-celda centro ${claseVenc}`}>
+                              {!t.fecha_limite || t.estado === "No aplica" ? <span className="ref">—</span> : (
+                                <>
+                                  <span>{fecha(t.fecha_limite)}</span>
+                                  <small className="ref">{textoVencimiento(t)}</small>
+                                </>
+                              )}
+                            </div>
+                            <div className="tb-celda centro fila-h">
                               {permiso.agregar && (
                                 <span className="orden-hito" onClick={(e) => { e.stopPropagation(); moverHito(t, -1); }} title="Subir posición">↑</span>
                               )}
                               {permiso.agregar && (
                                 <span className="orden-hito" onClick={(e) => { e.stopPropagation(); moverHito(t, 1); }} title="Bajar posición">↓</span>
                               )}
-                              <span className={`badge ${claseEstado(t.estado)}`}>{t.estado}</span>
-                              <div className="mini-archivos">
-                                {(t.documentos || []).slice(0, 3).map((d) => (
-                                  <span key={d.id} className="mini-archivo" title={d.nombre}>{iconoArchivo(d.mime, d.nombre)}</span>
-                                ))}
-                                {(t.documentos || []).length > 3 && <span className="mini-archivo">+{(t.documentos || []).length - 3}</span>}
-                              </div>
-                              <span className="btn mini">Abrir</span>
+                              <span className="btn mini solo-pc">Abrir</span>
                             </div>
-                          </div>
+                          </FilaTablero>
                         );
                       })}
-                    </div>
+                    </Tablero>
                   </div>
                 ))}
-              </section>
+              </GrupoTablero>
             );
           })}
 

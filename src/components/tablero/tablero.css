@@ -100,13 +100,19 @@
 /* Texto que solo se muestra en celular (en PC la columna ya lo dice). */
 .solo-movil { display: none; }
 
-/* ---------- Tablet: el Kanban en dos columnas ---------- */
-@media (max-width: 900px) {
-  .kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+/* ---------- Expediente: código, documentos y secciones dentro de un grupo ---------- */
+.tarjeta.tarjeta-visible { overflow: visible; }
+.tb-codigo { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--blue); }
+.docs-chip { display: inline-block; padding: 1px 9px; border-radius: var(--radio-pill); background: var(--sheet-2); color: var(--ink-2); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.docs-chip.ok { background: #d3f2e5; color: #0e7a52; }
+.docs-chip.no { background: #fde8b8; color: #8a5a05; }
+.docs-chip.cero { background: #fbd6db; color: #b02a3c; }
+.grupo-tb-cuerpo .seccion-expediente { border-bottom: 0; margin-bottom: 12px; }
+.grupo-tb-cuerpo .seccion-cab { padding: 6px 4px; background: transparent; border-bottom: 0; }
 
-/* ---------- Celular: las filas pasan a tarjetas y el Kanban se desplaza ---------- */
-@media (max-width: 699px) {
+/* ---------- Tablet y celular (menos de 1100 px): las filas pasan a tarjetas ---------- */
+@media (max-width: 1099px) {
+  .kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tb-cab { display: none; }
   .tb-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 12px 12px 10px; }
   .tb-fila .tb-celda { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 0; text-align: left; }
@@ -115,7 +121,10 @@
   .tb-fila .tb-celda .estado-celda { width: auto; padding: 3px 12px; }
   .tb-fila .solo-pc { display: none !important; }
   .grupo-tb-avance { flex: 1 1 100%; margin-left: 0; }
+}
 
+/* ---------- Celular (menos de 700 px): el Kanban se desplaza en horizontal ---------- */
+@media (max-width: 699px) {
   .kanban {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 85%; gap: 10px;
     overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; padding-bottom: 6px;
