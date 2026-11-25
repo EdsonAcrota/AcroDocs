@@ -22,6 +22,7 @@ import {
   ambitoDe,
   tipoDeAmbito,
   AMBITOS,
+  ROTULO_AREA_ENTIDAD,
 } from "./catalogo.js";
 import { eliminarArchivo } from "./archivos.js";
 import { MODO_NUBE } from "./supabase.js";
@@ -828,17 +829,7 @@ export const updateItem = (id, cambios) => {
   if (item?.pasos?.length && cambios && (cambios.estado === "Pendiente" || cambios.pasos !== undefined)) sincronizarItemEn(data, item);
   // El trámite es el flujo completo hasta el cumplimiento del hito: al cerrar
   // el hito, sus trámites se archivan automáticamente (§4 del documento de buenas prácticas).
-  if (item?.estado === "Completado") {
-    for (const proc of data.procedimientos || []) {
-      if (proc.hitoId === id && proc.estado !== "Archivado") {
-        proc.estado = "Archivado";
-        anotarHistorial(data, {
-          accion: "archivar", objeto: "tramite", objetoId: proc.id, tramiteId: proc.tramiteId,
-          detalle: `Trámite «${proc.nombre}» archivado al cumplirse el hito ${item.codigo}.`,
-        });
-      }
-    }
-  }
+  archivarTramitesDe(data, item);
   write(data);
   return item;
 };
@@ -1912,7 +1903,7 @@ export const etapasConsultoria = ["Contrato y expediente", "Inicio y equipo", "E
 // documento. El motor (flujo.js) calcula el paso actual, los plazos y el estado, y
 // aquí se guardan en el hito (`estado`, `fecha_limite`) para que el Panel y los
 // listados sigan funcionando igual.
-export const TIPOS_MOVIMIENTO = ["asiento", "presentado", "observado", "levantado", "conformidad", "pronunciamiento", "otro"];
+export const TIPOS_MOVIMIENTO = ["asiento", "presentado", "observado", "levantado", "conformidad", "pronunciamiento", "notificado", "archivado", "otro"];
 
 const flujoItemEn = (data, item) =>
   (item?.pasos?.length
@@ -1925,6 +1916,21 @@ const itemEn = (data, itemId) => {
   return item;
 };
 
+// Al cumplirse el hito se archivan sus trámites internos. Se llama tanto desde
+// el cierre manual como desde la sincronización derivada de los movimientos.
+function archivarTramitesDe(data, item) {
+  if (item?.estado !== "Completado") return;
+  for (const proc of data.procedimientos || []) {
+    if (proc.hitoId === item.id && proc.estado !== "Archivado") {
+      proc.estado = "Archivado";
+      anotarHistorial(data, {
+        accion: "archivar", objeto: "tramite", objetoId: proc.id, tramiteId: proc.tramiteId,
+        detalle: `Trámite «${proc.nombre}» archivado al cumplirse el hito ${item.codigo}.`,
+      });
+    }
+  }
+}
+
 // Escribe en el hito lo que dice el flujo. "No aplica" no se toca; un hito
 // completado conserva su última fecha límite.
 function sincronizarItemEn(data, item) {
@@ -1936,6 +1942,7 @@ function sincronizarItemEn(data, item) {
       const fechas = flujo.pasos.filter((p) => p.movimiento).map((p) => p.movimiento.fecha).sort();
       item.fecha = fechas[fechas.length - 1] || hoy();
     }
+    archivarTramitesDe(data, item);
   } else {
     item.fecha_limite = flujo.fechaLimite;
   }
@@ -2097,6 +2104,11 @@ export const registrarSilencio = (itemId) => {
 //   plazo_sin_definir  pasos de la otra parte sin plazo (solo quien edita el catálogo)
 const ORDEN_GRUPOS = ["te_toca", "otra_parte", "sin_pasos", "plazo_sin_definir"];
 const NOMBRE_PARTE = { supervision: "Supervisión", entidad: "Entidad" };
+const nombreParte = (paso) => {
+  const base = NOMBRE_PARTE[paso.responsable] || "La otra parte";
+  const area = paso.responsable === "entidad" ? ROTULO_AREA_ENTIDAD[paso.area] : null;
+  return area ? `${base} · ${area}` : base;
+};
 
 const textoDias = (dias) => (dias === 0 ? "vence hoy" : dias > 0 ? `vence en ${dias} día(s)` : `venció hace ${Math.abs(dias)} día(s)`);
 const fechaCorta = (iso) => {
@@ -2151,7 +2163,7 @@ export const alertasPanel = (hoyIso = hoy()) => {
     } else if (dias < 0) {
       const texto = flujo.silencioVencido
         ? `Posible aprobación por silencio: la entidad no se pronunció; plazo vencido el ${fechaCorta(limite)} (hace ${Math.abs(dias)} días).`
-        : `${NOMBRE_PARTE[paso.responsable]} sin respuesta: ${paso.nombre} venció hace ${Math.abs(dias)} día(s).`;
+        : `${nombreParte(paso)} sin respuesta: ${paso.nombre} venció hace ${Math.abs(dias)} día(s).`;
       alertas.push({ grupo: "otra_parte", nivel: "rojo", dias, url, texto: `${prefijo}: ${texto}` });
     }
   }
@@ -2167,6 +2179,53 @@ export const alertasPanel = (hoyIso = hoy()) => {
   }
 
   return alertas.sort((a, b) => ORDEN_GRUPOS.indexOf(a.grupo) - ORDEN_GRUPOS.indexOf(b.grupo) || a.dias - b.dias);
+};
+
+// ---------- Bandeja de tareas accionables del Panel ----------
+// Cada hito con pasos aporta una única tarea: el paso actual. Sirve de bandeja
+// para el usuario que tiene `registrar` y actúa sobre ese contrato.
+export const tareasPanel = (hoyIso = hoy()) => {
+  const data = read();
+  const usuario = usuarioActual(data);
+  if (!usuario || !puedeEn(data, "registrar")) return [];
+  const tramites = new Map(data.tramites.map((t) => [t.id, t]));
+  const tareas = [];
+  for (const item of data.items) {
+    if (item.estado === "Completado" || item.estado === "No aplica" || !item.pasos?.length) continue;
+    const tramite = tramites.get(item.tramite_id);
+    if (!tramite || !veContrato(data.permisosRoles, usuario, tramite.id)) continue;
+    const flujo = calcularFlujo(item, (data.movimientos || []).filter((m) => m.itemId === item.id), { feriados: data.feriados, hoy: hoyIso });
+    if (flujo.actual < 0) continue;
+    const paso = flujo.pasos[flujo.actual];
+    const limite = flujo.observado ? flujo.levantamientoLimite : paso.fechaLimite;
+    const dias = limite ? diasEntre(hoyIso, limite) : null;
+    tareas.push({
+      tramiteId: tramite.id,
+      tramiteCodigo: tramite.codigo,
+      itemId: item.id,
+      itemCodigo: item.codigo,
+      itemNombre: item.nombre,
+      prefijo: `${tramite.codigo} · ${item.codigo} ${item.nombre}`,
+      pasoClave: paso.clave,
+      pasoNombre: paso.nombre,
+      responsable: paso.responsable,
+      area: paso.responsable === "entidad" ? (paso.area || "") : "",
+      responsableTexto: paso.responsable === "entidad"
+        ? `Entidad · ${ROTULO_AREA_ENTIDAD[paso.area] || "sin área"}`
+        : (paso.responsable === "supervision" ? "Supervisión" : "Contratista"),
+      estado: flujo.estado,
+      observado: flujo.observado,
+      silencioVencido: flujo.silencioVencido,
+      fechaLimite: limite || "",
+      dias,
+      url: `/tramite/${tramite.id}?tarea=${item.id}`,
+    });
+  }
+  return tareas.sort((a, b) => {
+    const da = a.dias === null ? 9999 : a.dias;
+    const db = b.dias === null ? 9999 : b.dias;
+    return da - db || a.prefijo.localeCompare(b.prefijo);
+  });
 };
 
 // ---------- Mesa de partes (§5.7) ----------

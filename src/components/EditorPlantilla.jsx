@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   CLASES_HITO, normalizarPasos, alertasDesdeTexto, claveUnica, pasoNuevo, ALERTAS_POR_DEFECTO,
-  RESPONSABLES_PASO, TIPOS_REGISTRO_PASO,
+  RESPONSABLES_PASO, TIPOS_REGISTRO_PASO, AREAS_ENTIDAD, ROTULO_AREA_ENTIDAD,
 } from "../lib/catalogo.js";
 
 const ROTULO_RESPONSABLE = { contratista: "Contratista", supervision: "Supervisión", entidad: "Entidad" };
@@ -197,6 +197,15 @@ export default function EditorPlantilla({ plantilla, tipo, soloLectura, onAplica
                     {RESPONSABLES_PASO.map((r) => <option key={r} value={r}>{ROTULO_RESPONSABLE[r]}</option>)}
                   </select>
                 </label>
+                {p.responsable === "entidad" && (
+                  <label className="campo-grupo">
+                    <span className="campo">Área de la entidad</span>
+                    <select value={p.area || ""} disabled={dis} onChange={(e) => ponerPaso(i, "area", e.target.value)}>
+                      <option value="">Entidad (sin área)</option>
+                      {AREAS_ENTIDAD.map((a) => <option key={a} value={a}>{ROTULO_AREA_ENTIDAD[a]}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="campo-grupo">
                   <span className="campo">Se registra como</span>
                   <select value={p.tipoRegistro} disabled={dis} onChange={(e) => ponerPaso(i, "tipoRegistro", e.target.value)}>

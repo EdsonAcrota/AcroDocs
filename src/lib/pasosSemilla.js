@@ -3,15 +3,27 @@
 // 0 y "por verificar" hasta que se confirme contra la norma; un plazo en 0 no
 // genera alertas de vencimiento. Se identifican por la clave de la plantilla.
 
+// Áreas de la entidad que pueden figurar como responsables de un paso. Se mantienen
+// como subárea de `responsable: "entidad"` para no alterar quién tiene la pelota:
+// el motor solo distingue contratista / supervisión / entidad.
+export const AREAS_ENTIDAD = [
+  "opinion_infraestructura",
+  "supervision_planta",
+  "asesoria_legal",
+  "gerencia_municipal",
+];
+export const ALERTAS_WORKFLOW = [5, 3, 1];
+
 const paso = (clave, nombre, responsable, tipoRegistro, opciones = {}) => ({
   clave,
   nombre,
   responsable,
+  area: opciones.area || "",
   tipoRegistro,
   plazoDias: opciones.dias || 0,
   habiles: opciones.habiles !== false,
   desde: opciones.desde || null,
-  alertas: [5, 3, 1],
+  alertas: [...ALERTAS_WORKFLOW],
   alVencer: opciones.alVencer || "aviso",
   verificado: Boolean(opciones.verificado),
 });
@@ -89,6 +101,59 @@ export const PASOS_SEMILLA = {
   "2.3.2": VALORIZACION,
   "1.3.3": INFORME_MENSUAL,
   "2.3.3": INFORME_MENSUAL,
+};
+
+// Workflow documental común, derivado de Laserfiche: inicio → solicitud →
+// conformidad → pronunciamiento → notificación → archivo. Las observaciones y su
+// levantamiento no son pasos: son movimientos sobre el paso que observó, con
+// `plazoLevantamiento` y retorno automático a ese paso (§5.9).
+export const generarPasosWorkflow = (opciones = {}) => {
+  const diasOpinion = (opciones.diasOpinion ?? opciones.diasRevision) || 0;
+  const diasResolucion = (opciones.diasResolucion ?? opciones.diasPronunciamiento) || 0;
+  const plazoDias = opciones.plazoDias || 0;
+  const habiles = opciones.plazoHabiles !== false;
+  const verificado = Boolean(opciones.verificado);
+  return [
+    paso("inicio", "Asiento de inicio (hito o causal)", "contratista", "asiento"),
+    paso("solicitud", "Presentar solicitud y documento requerido", "contratista", "presentacion", {
+      dias: plazoDias,
+      habiles,
+      desde: "inicio",
+      verificado,
+    }),
+    paso("opinion_supervisor", "Opinión del supervisor de obra", "supervision", "respuesta", {
+      dias: diasOpinion,
+      desde: "solicitud",
+    }),
+    paso("opinion_infraestructura", "Opinión de Infraestructura", "entidad", "respuesta", {
+      area: "opinion_infraestructura",
+      dias: diasOpinion,
+      desde: "opinion_supervisor",
+    }),
+    paso("opinion_planta", "Opinión de Supervisión de Planta", "entidad", "respuesta", {
+      area: "supervision_planta",
+      dias: diasOpinion,
+      desde: "opinion_infraestructura",
+    }),
+    paso("opinion_legal", "Opinión de Asesoría Legal", "entidad", "respuesta", {
+      area: "asesoria_legal",
+      dias: diasOpinion,
+      desde: "opinion_planta",
+    }),
+    paso("resolucion", "Emisión de resolución de la entidad", "entidad", "respuesta", {
+      area: "gerencia_municipal",
+      dias: diasResolucion,
+      desde: "opinion_legal",
+      alVencer: "silencio_positivo",
+    }),
+    paso("notificacion", "Notificación al contratista", "entidad", "otro", {
+      area: "gerencia_municipal",
+      desde: "resolucion",
+    }),
+    paso("archivar", "Archivar y dar por cumplido el hito", "supervision", "otro", {
+      desde: "notificacion",
+    }),
+  ];
 };
 
 // Copia profunda de los pasos semilla de una plantilla, o [] si no tiene.

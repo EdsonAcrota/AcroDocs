@@ -9,7 +9,7 @@ import {
   estadoCatalogoDeHito, actualizarCatalogoDesdeHito, convertirEnCatalogoLista, describirCamposCatalogo,
   listProcedimientos, getProcedimiento, crearProcedimiento, actualizarProcedimiento,
   eliminarProcedimiento, agregarMovimientoProcedimiento,
-  ESTADOS_TRAMITE, PRIORIDADES_TRAMITE,
+  ESTADOS_TRAMITE, PRIORIDADES_TRAMITE, TIPOS_MOVIMIENTO,
   nombreEjecutor, validarEjecutor,
 } from "../lib/store.js";
 import { diasEntre } from "../lib/fechas.js";
@@ -1772,7 +1772,7 @@ export default function TramiteDetalle() {
                     <label className="campo-grupo">
                       <span className="campo">Acción</span>
                       <select value={movForm.tipo || "otro"} onChange={(e) => setMovForm({ ...movForm, tipo: e.target.value })}>
-                        {["asiento", "presentado", "observado", "levantado", "conformidad", "pronunciamiento", "otro"].map((t) => <option key={t} value={t}>{t}</option>)}
+                        {TIPOS_MOVIMIENTO.map((t) => <option key={t} value={t}>{t}</option>)}
                       </select>
                     </label>
                     <label className="campo-grupo">

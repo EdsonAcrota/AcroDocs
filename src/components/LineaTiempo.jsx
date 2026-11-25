@@ -4,20 +4,28 @@ import {
   registrarSilencio, pasosDisponibles, hoyISO,
 } from "../lib/store.js";
 import { diasEntre } from "../lib/fechas.js";
+import { ROTULO_AREA_ENTIDAD } from "../lib/catalogo.js";
 import { guardarArchivo, descargarArchivo, eliminarArchivo } from "../lib/archivos.js";
 import { TomarFoto } from "./SubirArchivo.jsx";
 
 const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 
 const RESPONSABLE = { contratista: "Contratista", supervision: "Supervisión", entidad: "Entidad" };
+const rotuloResponsable = (paso) => {
+  const base = RESPONSABLE[paso?.responsable] || "—";
+  const area = paso?.responsable === "entidad" ? ROTULO_AREA_ENTIDAD[paso.area] : null;
+  return area ? `${base} · ${area}` : base;
+};
 const MARCA = { cumplido: "✔", actual: "●", pendiente: "○", sin_respuesta: "⊘" };
 const TIPO_MOV = {
   asiento: "Asiento de cuaderno", presentado: "Presentado", observado: "Observado", levantado: "Observaciones levantadas",
-  conformidad: "Conformidad", pronunciamiento: "Pronunciamiento", otro: "Otro",
+  conformidad: "Conformidad", pronunciamiento: "Pronunciamiento", notificado: "Notificado", archivado: "Archivado", otro: "Otro",
 };
 
 // Tipos de movimiento que se ofrecen en un paso según quién lo tiene a cargo.
 const tiposDelPaso = (paso) => {
+  if (paso.clave === "notificacion") return ["notificado", "otro"];
+  if (paso.clave === "archivar") return ["archivado", "otro"];
   if (paso.responsable === "contratista") return paso.tipoRegistro === "asiento" ? ["asiento", "otro"] : ["presentado", "asiento", "otro"];
   return ["conformidad", "pronunciamiento", "observado", "otro"];
 };
@@ -59,7 +67,7 @@ export default function LineaTiempo({ item, permiso, onCambio }) {
         <div className="catalogo-hito-cab">
           <div>
             <h4>Seguimiento por pasos</h4>
-            <span className="ref">Este trámite se puede seguir paso a paso: contratista, supervisión y entidad, cada uno con su plazo.</span>
+            <span className="ref">Este trámite se puede seguir paso a paso: contratista, supervisión y entidad (infraestructura, planta, legal y gerencia), cada uno con su plazo.</span>
           </div>
           <button type="button" className="btn mini" onClick={() => intentar(() => activarPasos(item.id))}>Activar seguimiento por pasos</button>
         </div>
@@ -129,7 +137,7 @@ export default function LineaTiempo({ item, permiso, onCambio }) {
         <div>
           <h4>Seguimiento por pasos</h4>
           <span className="ref">
-            {flujo.estado === "Completado" ? "Todos los pasos cumplidos" : `A cargo de: ${RESPONSABLE[flujo.aCargo] || "—"}`}
+            {flujo.estado === "Completado" ? "Todos los pasos cumplidos" : `A cargo de: ${flujo.observado ? "Contratista" : rotuloResponsable(pasoActual)}`}
             {flujo.ciclo > 0 ? ` · Observación ${flujo.ciclo}` : ""}
           </span>
         </div>
@@ -151,10 +159,30 @@ export default function LineaTiempo({ item, permiso, onCambio }) {
       )}
       {flujo.observado && (
         <div className="nota-info" style={{ marginTop: 8 }}>
-          Observado por {RESPONSABLE[pasoActual?.responsable] || "la otra parte"}.
+          Observado por {rotuloResponsable(pasoActual)}.
           {flujo.levantamientoLimite ? ` Plazo para levantar: ${fecha(flujo.levantamientoLimite)}.` : ""}
         </div>
       )}
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", margin: "10px 0", padding: 8, background: "var(--surface-2, #f6f7f9)", borderRadius: 8 }}>
+        {flujo.pasos.map((paso, i) => {
+          const color = paso.estado === "cumplido" ? "#16a34a" : paso.estado === "actual" ? "#2563eb" : paso.estado === "sin_respuesta" ? "#dc2626" : "#94a3b8";
+          const fondo = paso.estado === "cumplido" ? "#dcfce7" : paso.estado === "actual" ? "#dbeafe" : paso.estado === "sin_respuesta" ? "#fee2e2" : "#e2e8f0";
+          return (
+            <React.Fragment key={paso.clave}>
+              {i > 0 && <span aria-hidden="true" style={{ color: "#94a3b8", fontWeight: 700 }}>→</span>}
+              <span title={`${paso.nombre} · ${rotuloResponsable(paso)}`} style={{
+                display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px",
+                borderRadius: 999, background: fondo, color, fontWeight: 600, fontSize: 11, whiteSpace: "nowrap",
+                border: paso.estado === "actual" ? "2px solid #2563eb" : "1px solid transparent",
+              }}>
+                <span aria-hidden="true">{MARCA[paso.estado]}</span>
+                {paso.nombre.length > 26 ? paso.nombre.slice(0, 24) + "…" : paso.nombre}
+              </span>
+            </React.Fragment>
+          );
+        })}
+      </div>
 
       <ol style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
         {flujo.pasos.map((paso) => {
@@ -164,7 +192,7 @@ export default function LineaTiempo({ item, permiso, onCambio }) {
               <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
                 <span aria-hidden="true" style={{ width: 18 }}>{MARCA[paso.estado]}</span>
                 <strong>{paso.nombre}</strong>
-                <span className="badge gris">{RESPONSABLE[paso.responsable]}</span>
+                <span className="badge gris">{rotuloResponsable(paso)}</span>
                 {!paso.verificado && Number(paso.plazoDias) > 0 && <span className="badge ambar">Plazo por verificar</span>}
               </div>
               <div className="ref" style={{ marginLeft: 28 }}>{textoPlazo(paso, hoy)}</div>

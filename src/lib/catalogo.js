@@ -5,7 +5,7 @@
 
 import { hoy, sumarDias, sumarHabiles } from "./fechas.js";
 import { instanciarPasos } from "./flujo.js";
-import { pasosSemillaDe } from "./pasosSemilla.js";
+import { pasosSemillaDe, generarPasosWorkflow, AREAS_ENTIDAD } from "./pasosSemilla.js";
 
 const uid = () =>
   (typeof crypto !== "undefined" && crypto.randomUUID)
@@ -635,6 +635,31 @@ export const recorrerPlantillas = (catalogo, fn) => {
   }
 };
 
+// Genera el workflow documental en todas las plantillas del catálogo (o solo en
+// las que aún no tienen pasos). Las plantillas editadas por el usuario se
+// respetan cuando `soloSinPasos` es true. Devuelve cuántas se actualizaron.
+export const generarPasosEnCatalogo = (catalogo, opciones = {}) => {
+  let generados = 0;
+  const levantamiento = opciones.levantamiento || { dias: 5, habiles: true };
+  recorrerPlantillas(catalogo, ({ plantilla }) => {
+    if (opciones.soloSinPasos && plantilla.pasos?.length) return;
+    plantilla.pasos = generarPasosWorkflow({
+      plazoDias: plantilla.plazoDias || 0,
+      plazoHabiles: plantilla.plazoHabiles !== false,
+      verificado: plantilla.verificado === true,
+      responsableRevision: opciones.responsableRevision || "supervision",
+      areaEntidad: opciones.areaEntidad || "gerencia_municipal",
+      diasPronunciamiento: plantilla.silencioPositivo ? plantilla.diasSilencio || 0 : 0,
+    });
+    plantilla.plazoLevantamiento = {
+      dias: Math.max(0, Number(levantamiento.dias) || 0),
+      habiles: levantamiento.habiles !== false,
+    };
+    generados += 1;
+  });
+  return generados;
+};
+
 // Ubica las plantillas de una clave. Acepta las claves antiguas de
 // plantillasDocs: "eventual:<clave>" y "opcional:<clave>". Una clave de eventual
 // puede estar en los dos ámbitos (por ejemplo "ampliacion").
@@ -869,6 +894,13 @@ export const siguienteCodigoSeccion = (etapa) => {
 // Solo la forma y la limpieza de la lista editable (§5.5). La lógica del flujo
 // (plazos, movimientos, estado) no está aquí.
 export const RESPONSABLES_PASO = ["contratista", "supervision", "entidad"];
+export { AREAS_ENTIDAD } from "./pasosSemilla.js";
+export const ROTULO_AREA_ENTIDAD = {
+  opinion_infraestructura: "Opinión de Infraestructura",
+  supervision_planta: "Supervisión de Planta",
+  asesoria_legal: "Asesoría Legal",
+  gerencia_municipal: "Gerencia Municipal",
+};
 export const TIPOS_REGISTRO_PASO = ["asiento", "presentacion", "respuesta", "otro"];
 export const AL_VENCER_PASO = ["aviso", "silencio_positivo"];
 export const ALERTAS_POR_DEFECTO = [5, 3, 1];
@@ -896,6 +928,7 @@ export const pasoNuevo = () => ({
   clave: "",
   nombre: "",
   responsable: "contratista",
+  area: "",
   tipoRegistro: "presentacion",
   plazoDias: 0,
   habiles: true,
@@ -923,6 +956,7 @@ export const normalizarPasos = (pasos) => {
     const clave = slugClave(paso.clave) || "";
     paso.clave = clave && !usadas.includes(clave) ? clave : claveUnica(clave || paso.nombre, usadas);
     if (!RESPONSABLES_PASO.includes(paso.responsable)) paso.responsable = base.responsable;
+    if (paso.responsable !== "entidad" || !AREAS_ENTIDAD.includes(paso.area)) paso.area = "";
     if (!TIPOS_REGISTRO_PASO.includes(paso.tipoRegistro)) paso.tipoRegistro = base.tipoRegistro;
     if (!AL_VENCER_PASO.includes(paso.alVencer)) paso.alVencer = base.alVencer;
     paso.plazoDias = Math.max(0, Number(paso.plazoDias) || 0);

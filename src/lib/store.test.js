@@ -1764,6 +1764,24 @@ describe("seguimiento por pasos", () => {
     }
   });
 
+  it("al completarse un hito por movimientos se archivan sus trámites internos", () => {
+    const item = ampliacion();
+    const proc = store.crearProcedimiento({
+      tramiteId: item.tramite_id, hitoId: item.id, nombre: "Trámite vinculado a la ampliación",
+    });
+    [
+      ["inicio_causal", "asiento", "2026-11-03"],
+      ["fin_causal", "asiento", "2026-11-10"],
+      ["solicitud", "presentado", "2026-11-24"],
+      ["informe_supervision", "conformidad", "2026-11-25"],
+      ["pronunciamiento_entidad", "pronunciamiento", "2026-11-26"],
+    ].forEach(([pasoClave, tipo, fecha]) => store.registrarMovimiento(item.id, { pasoClave, tipo, fecha }));
+
+    expect(store.getItem(item.id).estado).toBe("Completado");
+    expect(store.getProcedimiento(proc.id).estado).toBe("Archivado");
+    expect(store.listarHistorial({ objeto: "tramite" }).some((h) => h.objetoId === proc.id && h.accion === "archivar")).toBe(true);
+  });
+
   it("el estado de un hito con pasos no se cambia a mano, y activarPasos copia los de la plantilla a un hito sin ellos", () => {
     const item = ampliacion();
     expect(() => store.updateItem(item.id, { estado: "Completado" })).toThrow("lo determinan sus pasos");

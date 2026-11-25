@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import {
-  listTramites, listItems, resumenTramite, alertasPanel, hoyISO, puede, nombreEjecutor, getSession,
+  listTramites, listItems, resumenTramite, alertasPanel, tareasPanel, hoyISO, puede, nombreEjecutor, getSession,
 } from "../lib/store.js";
 import { diasEntre, saludoPorHora } from "../lib/fechas.js";
 
@@ -23,6 +23,7 @@ export default function Panel() {
 
   // Las alertas ya vienen calculadas, agrupadas y ordenadas por el store (§5.6).
   const alertas = verAlertas ? alertasPanel() : [];
+  const tareas = verAlertas ? tareasPanel() : [];
   for (const t of verAlertas ? tramites : []) {
     const dias = t.fecha_fin ? diasEntre(hoyISO(), t.fecha_fin) : null;
     if (dias !== null && dias >= 0 && dias <= 30) {
@@ -62,6 +63,30 @@ export default function Panel() {
       </div>
 
       <div className="grid-2">
+        {verAlertas && (
+        <div className="tarjeta">
+          <div className="tarjeta-cab">
+            <h3>Tareas por hacer</h3>
+            {tareas.length > 0 && <span className="badge violeta">{tareas.length}</span>}
+          </div>
+          <div className="cuerpo">
+            {tareas.length === 0 && <div className="vacio">No hay pasos pendientes a tu cargo.</div>}
+            {tareas.slice(0, 8).map((t) => (
+              <div key={t.itemId} className={`alerta-item ${t.dias !== null && t.dias < 0 ? "rojo" : "ambar"}`}>
+                <span className="punto" />
+                <div>
+                  <strong>{t.pasoNombre}</strong>
+                  <div className="ref">{t.prefijo} · {t.responsableTexto}{t.fechaLimite ? ` · vence ${fecha(t.fechaLimite)}` : ""}</div>
+                  {t.observado && <div className="ref">Observación pendiente de levantamiento.</div>}
+                  {t.silencioVencido && <div className="ref">Posible aprobación por silencio positivo.</div>}
+                </div>
+                <Link className="btn mini" to={t.url}>Abrir</Link>
+              </div>
+            ))}
+            {tareas.length > 8 && <div className="ref">Hay {tareas.length - 8} tareas más.</div>}
+          </div>
+        </div>
+        )}
         {verAlertas && (
         <div className="tarjeta">
           <div className="tarjeta-cab">
