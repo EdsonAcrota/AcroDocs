@@ -81,6 +81,18 @@ const flujoDe = (movs, extra = {}) => calcularFlujo({ pasos: PASOS, ...extra }, 
 const mov = (extra) => ({ id: "m", pasoClave: "asiento", tipo: "asiento", fecha: "2026-11-12", ...extra });
 
 describe("filasDePasos", () => {
+  it("lista las observaciones y levantamientos de un paso para que no se pierdan", () => {
+    const movs = [
+      mov({ id: "m1" }),
+      mov({ id: "m2", pasoClave: "solicitud", tipo: "presentado", fecha: "2026-11-16" }),
+      mov({ id: "m3", pasoClave: "informe", tipo: "observado", fecha: "2026-11-18", numeroDocumento: "OF-77" }),
+      mov({ id: "m4", pasoClave: "informe", tipo: "levantado", fecha: "2026-11-20", numeroDocumento: "CA-12" }),
+      mov({ id: "m5", pasoClave: "informe", tipo: "observado", fecha: "2026-11-21", anulado: true }),
+    ];
+    const filas = filasDePasos(flujoDe(movs), movs, HOY);
+    expect(filas[2].observaciones.map((m) => `${m.tipo}:${m.numeroDocumento}`)).toEqual(["observado:OF-77", "levantado:CA-12"]);
+    expect(filas[0].observaciones).toEqual([]);
+  });
   it("sin movimientos, solo el primer paso se puede registrar", () => {
     const filas = filasDePasos(flujoDe([]), [], HOY);
     expect(filas.map((f) => f.marca)).toEqual(["actual", "pendiente", "pendiente", "pendiente"]);

@@ -123,6 +123,11 @@ export const filasDePasos = (flujo, movimientos = [], hoy, plazoLevantamiento = 
       archivo: movimiento?.archivoId ? { id: movimiento.archivoId, nombre: movimiento.archivoNombre || "Archivo" } : null,
       movimientoId: movimiento?.id || "",
       anulados: movimientos.filter((m) => m.pasoClave === paso.clave && m.anulado),
+      // Observaciones y levantamientos vigentes de este paso, en orden de fecha: no cumplen el paso,
+      // pero su N.º de registro y su adjunto no deben perderse de vista.
+      observaciones: movimientos
+        .filter((m) => m.pasoClave === paso.clave && !m.anulado && (m.tipo === "observado" || m.tipo === "levantado"))
+        .sort((a, b) => String(a.fecha ?? "").localeCompare(String(b.fecha ?? ""))),
       puedeRegistrar,
       puedeObservar: puedeRegistrar && paso.responsable !== "contratista",
       puedeLevantar: false,
@@ -149,6 +154,7 @@ export const filasDePasos = (flujo, movimientos = [], hoy, plazoLevantamiento = 
         archivo: null,
         movimientoId: "",
         anulados: [],
+        observaciones: [],
         puedeRegistrar: false,
         puedeObservar: false,
         puedeLevantar: true,

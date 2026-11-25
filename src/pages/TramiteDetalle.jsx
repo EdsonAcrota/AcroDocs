@@ -23,7 +23,7 @@ import {
 } from "../lib/archivos.js";
 import HistorialLista from "../components/HistorialLista.jsx";
 import EjecutorForm from "../components/EjecutorForm.jsx";
-import LineaTiempo from "../components/LineaTiempo.jsx";
+import TablaPasos from "../components/TablaPasos.jsx";
 import SubirArchivo, { TomarFoto } from "../components/SubirArchivo.jsx";
 
 const ROTULO_TIPO_CATALOGO = { hito: "hito de catálogo", recurrente: "hito recurrente", eventual: "hito eventual", opcional: "hito opcional" };
@@ -1410,7 +1410,7 @@ export default function TramiteDetalle() {
                 </div>
               </div>
 
-              <LineaTiempo item={tarea} permiso={permiso} onCambio={recargar} />
+              <TablaPasos item={tarea} permiso={permiso} onCambio={recargar} />
 
               <div className="catalogo-hito">
                 <div className="catalogo-hito-cab">
