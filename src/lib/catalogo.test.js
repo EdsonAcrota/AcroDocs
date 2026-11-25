@@ -9,8 +9,11 @@ import {
   moverHitoASeccion,
   claseDeHito,
   CLASES_HITO,
+  normalizarPasos,
+  pasoNuevo,
 } from "./catalogo.js";
 import { FERIADOS_2026 } from "./fechas.js";
+import { instanciarPasos } from "./flujo.js";
 import golden from "./__fixtures__/tareas-golden.json";
 
 const T001 = {
@@ -245,5 +248,18 @@ describe("orden y lugar de los hitos en el catálogo", () => {
     expect(claseDeHito({ tipo: "propio", clavePlantilla: "eventual:revision" })).toBe("eventual");
     expect(claseDeHito({ tipo: "propio", clavePlantilla: "opcional:charla" })).toBe("opcional");
     expect(Object.keys(CLASES_HITO)).toEqual(["catalogo", "recurrente", "eventual", "opcional", "propio"]);
+  });
+});
+
+describe("pasos con base legal", () => {
+  it("conserva la norma y la nota de un paso, deja vacío lo que no tiene y las copia al hito", () => {
+    const [con, sin] = normalizarPasos([
+      { nombre: "Presentar", norma: "  Reglamento, art. 200 ", nota: " Dentro del plazo " },
+      { nombre: "Informe" },
+    ]);
+    expect(con).toMatchObject({ norma: "Reglamento, art. 200", nota: "Dentro del plazo" });
+    expect(sin).toMatchObject({ norma: "", nota: "" });
+    expect(pasoNuevo()).toMatchObject({ norma: "", nota: "" });
+    expect(instanciarPasos([con])[0]).toMatchObject({ norma: "Reglamento, art. 200" });
   });
 });

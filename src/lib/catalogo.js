@@ -936,6 +936,9 @@ export const pasoNuevo = () => ({
   alertas: [...ALERTAS_POR_DEFECTO],
   alVencer: "aviso",
   verificado: false,
+  // Base legal del paso (por ejemplo "Reglamento, art. 200") y una nota corta; se ven en la tabla del trámite.
+  norma: "",
+  nota: "",
 });
 
 // Lista de números a partir de un texto separado por comas ("5, 3, 1").
@@ -962,6 +965,8 @@ export const normalizarPasos = (pasos) => {
     paso.plazoDias = Math.max(0, Number(paso.plazoDias) || 0);
     paso.habiles = paso.habiles !== false;
     paso.verificado = paso.verificado === true;
+    paso.norma = String(paso.norma ?? "").trim();
+    paso.nota = String(paso.nota ?? "").trim();
     paso.alertas = Array.isArray(paso.alertas)
       ? [...new Set(paso.alertas.map(Number).filter((n) => Number.isFinite(n) && n >= 0))].sort((a, b) => b - a)
       : [...ALERTAS_POR_DEFECTO];

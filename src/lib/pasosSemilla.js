@@ -26,6 +26,8 @@ const paso = (clave, nombre, responsable, tipoRegistro, opciones = {}) => ({
   alertas: [...ALERTAS_WORKFLOW],
   alVencer: opciones.alVencer || "aviso",
   verificado: Boolean(opciones.verificado),
+  norma: opciones.norma || "",
+  nota: opciones.nota || "",
 });
 
 const AMPLIACION = [

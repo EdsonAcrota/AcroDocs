@@ -248,6 +248,14 @@ export default function EditorPlantilla({ plantilla, tipo, soloLectura, onAplica
                     <option value="si">Verificado</option>
                   </select>
                 </label>
+                <label className="campo-grupo">
+                  <span className="campo">Base legal (artículo)</span>
+                  <input value={p.norma || ""} disabled={dis} onChange={(e) => ponerPaso(i, "norma", e.target.value)} placeholder="Reglamento, art. …" />
+                </label>
+                <label className="campo-grupo">
+                  <span className="campo">Nota</span>
+                  <input value={p.nota || ""} disabled={dis} onChange={(e) => ponerPaso(i, "nota", e.target.value)} />
+                </label>
               </div>
             </div>
           ))}
