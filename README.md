@@ -153,7 +153,7 @@ Inicio (hito/causal) → Asiento → Presentar solicitud
 → Notificación → Archivar y dar por cumplido
 ```
 
-Puedes elegir si la conformidad la da la supervisión o la entidad y qué área de la entidad interviene: **Opinión de Infraestructura, Supervisión de Planta, Asesoría Legal o Gerencia Municipal**. Las observaciones y su levantamiento se registran como movimientos sobre el paso observado (ronda con retorno al mismo paso), con plazo de 5 días hábiles y avisos 5/3/1. Al completarse el último paso, el hito se da por cumplido y sus trámites internos se archivan automáticamente. El generador deja el catálogo como borrador: los contratos nuevos reciben el workflow cuando guardes; los existentes no se tocan.
+Puedes elegir si la conformidad la da la supervisión o la entidad y qué área de la entidad interviene: **Opinión de Infraestructura, Supervisión de Planta, Asesoría Legal o Gerencia Municipal**. Las observaciones y su levantamiento se registran como movimientos sobre el paso observado (ronda con retorno al mismo paso), con plazo de 5 días hábiles y avisos 5/3/1. Al completarse el último paso, el hito queda Completado y sus trámites internos se archivan automáticamente. El generador deja el catálogo como borrador: los contratos nuevos reciben el workflow cuando guardes; los existentes no se tocan.
 
 ### Alertas del Panel
 
@@ -184,7 +184,7 @@ Los cambios se guardan con un solo botón y se aplican **solo a los contratos nu
 - Feriados configurables para el cálculo de plazos en días hábiles.
 - Descarga de archivos por hito, del expediente completo y de todo en un ZIP; respaldo JSON desde Configuración (solo con permiso).
 - Impresión del expediente desde el navegador.
-- Documentos requeridos del hito: si uno no corresponde al contrato, **No corresponde** (con el permiso de estado) lo da por cumplido sin archivo y deja de contar como pendiente; **Volver a exigir** lo revierte. Queda en el historial. Cada requisito lleva una barra de color (verde cargado, ámbar pendiente, azul no corresponde) y sus archivos van dentro, en cajas aparte.
+- Documentos requeridos del hito: si uno no corresponde al contrato, **No corresponde** (con el permiso de estado) lo cuenta como completado sin archivo y deja de contar como pendiente; **Volver a exigir** lo revierte. Queda en el historial. Cada requisito lleva una barra de color (verde cargado, ámbar pendiente, azul no corresponde) y sus archivos van dentro, en cajas aparte.
 - Visor de archivos: el botón **Ver** (junto a «Descargar», con el permiso `descargar`) abre PDF e imágenes dentro de la app, con zoom, «Ajustar al ancho», pellizco y páginas; en celular ocupa toda la pantalla. El PDF se dibuja con pdf.js, que se descarga solo al abrir un PDF, y solo se dibujan las páginas visibles para no agotar la memoria (PDF de hasta 30 MB). Word, Excel y otros formatos no tienen vista previa: se descargan.
 
 ## Reiniciar el demo

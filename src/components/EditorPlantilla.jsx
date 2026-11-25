@@ -107,7 +107,7 @@ export default function EditorPlantilla({ plantilla, tipo, soloLectura, onAplica
               {!dis && <button type="button" className="btn mini" onClick={agregarDoc}>+ Agregar documento</button>}
             </div>
             <label className="campo-grupo">
-              <span className="campo">Documento que da por cumplido el hito</span>
+              <span className="campo">Documento que completa el hito</span>
               <select value={f.cumplimiento || ""} disabled={dis} onChange={(e) => poner("cumplimiento", e.target.value)}>
                 <option value="">Manual</option>
                 {docs.map((d) => <option key={d} value={d}>{d}</option>)}

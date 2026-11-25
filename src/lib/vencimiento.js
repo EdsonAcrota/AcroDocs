@@ -14,7 +14,7 @@ export const estadoVencimiento = (tarea, hoyIso = hoy()) => {
 
 export const textoVencimiento = (tarea, hoyIso = hoy()) => {
   if (!tarea?.fecha_limite) return "Sin plazo";
-  if (tarea.estado === "Completado") return "Cumplido";
+  if (tarea.estado === "Completado") return "Completado";
   if (tarea.estado === "No aplica") return "No aplica";
   const dias = diasEntre(hoyIso, tarea.fecha_limite);
   if (dias < 0) return `Vencido hace ${Math.abs(dias)} día(s)`;

@@ -555,7 +555,7 @@ export default function TramiteDetalle() {
   };
 
   const botonNoCorresponde = (requisito) => (
-    <button type="button" className="btn mini btn-no-corresponde" title="Este documento no corresponde a este contrato; se da por cumplido" onClick={() => alternarNoCorresponde(requisito, true)}>No corresponde</button>
+    <button type="button" className="btn mini btn-no-corresponde" title="Este documento no corresponde a este contrato; cuenta como completado" onClick={() => alternarNoCorresponde(requisito, true)}>No corresponde</button>
   );
 
   const moverDocumento = (index, direccion) => {
@@ -1544,7 +1544,7 @@ export default function TramiteDetalle() {
                     <span>{tarea.norma || "Configurable"}</span>
                   </div>
                   <div>
-                    <b>Se da por cumplido con</b>
+                    <b>Se completa con</b>
                     <strong>{tarea.docCumplimiento || "Marcado manual"}</strong>
                     <span>{tarea.docsRequeridos?.length || 0} documento(s) en la plantilla</span>
                   </div>
@@ -1580,7 +1580,7 @@ export default function TramiteDetalle() {
 
                 {permiso.catalogo && (
                   <label className="campo-grupo cumplimiento-campo">
-                    <span className="campo">Documento que da por cumplido el hito</span>
+                    <span className="campo">Documento que completa el hito</span>
                     <select value={tarea.docCumplimiento || ""} onChange={cambiarCumplimiento}>
                       <option value="">Ninguno (completado manual)</option>
                       {(tarea.docsRequeridos || []).map((req) => <option key={req} value={req}>{req}</option>)}
@@ -1602,7 +1602,7 @@ export default function TramiteDetalle() {
                         <div>
                           <strong>{req}</strong>
                           <span className="ref">
-                            {noCorresponde ? "No corresponde a este contrato: se da por cumplido" : docs.length ? `${docs.length} archivo(s)` : "Pendiente de carga"}
+                            {noCorresponde ? "No corresponde a este contrato: cuenta como completado" : docs.length ? `${docs.length} archivo(s)` : "Pendiente de carga"}
                           </span>
                         </div>
                         <div className="requisito-acciones">
@@ -2138,7 +2138,7 @@ export default function TramiteDetalle() {
                   <textarea rows="4" value={catalogoForm.docs || ""} onChange={(e) => setCatalogoForm({ ...catalogoForm, docs: e.target.value })} />
                 </label>
                 <label className="campo-grupo">
-                  <span className="campo">Documento que da por cumplido el hito</span>
+                  <span className="campo">Documento que completa el hito</span>
                   <input value={catalogoForm.cumplimiento || ""} onChange={(e) => setCatalogoForm({ ...catalogoForm, cumplimiento: e.target.value })} />
                 </label>
                 <label className="campo-grupo">

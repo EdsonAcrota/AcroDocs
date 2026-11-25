@@ -16,7 +16,7 @@ describe("vencimiento", () => {
     expect(textoVencimiento(hito({ fecha_limite: "2026-11-19" }), HOY)).toBe("Vencido hace 5 día(s)");
     expect(textoVencimiento(hito({ fecha_limite: "2026-11-24" }), HOY)).toBe("Vence hoy");
     expect(textoVencimiento(hito({ fecha_limite: "2026-11-28" }), HOY)).toBe("Vence en 4 día(s)");
-    expect(textoVencimiento(hito({ estado: "Completado", fecha_limite: "2026-11-19" }), HOY)).toBe("Cumplido");
+    expect(textoVencimiento(hito({ estado: "Completado", fecha_limite: "2026-11-19" }), HOY)).toBe("Completado");
     expect(textoVencimiento(hito({}), HOY)).toBe("Sin plazo");
   });
   it("detecta el silencio positivo", () => {

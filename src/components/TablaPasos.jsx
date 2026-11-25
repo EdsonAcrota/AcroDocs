@@ -60,7 +60,7 @@ export default function TablaPasos({ item, permiso, onCambio }) {
   const pasoActual = flujo.actual >= 0 ? flujo.pasos[flujo.actual] : null;
   // Lo que se ve con la sección contraída.
   const resumen = flujo.estado === "Completado"
-    ? "Todos los pasos cumplidos"
+    ? "Todos los pasos completados"
     : `A cargo de: ${filaActual?.quien || "—"} · ${hechos} de ${flujo.pasos.length} pasos${flujo.ciclo > 0 ? ` · Observación ${flujo.ciclo}` : ""}`;
 
   const abrir = (fila, accion) => setFormulario({
@@ -107,7 +107,7 @@ export default function TablaPasos({ item, permiso, onCambio }) {
       <div className="pasos-cab">
         <div className="chips">
           <span className="badge azul">
-            {flujo.estado === "Completado" ? "Todos los pasos cumplidos" : `A cargo de: ${filaActual?.quien || "—"}`}
+            {flujo.estado === "Completado" ? "Todos los pasos completados" : `A cargo de: ${filaActual?.quien || "—"}`}
           </span>
           {filaActual?.vence && (
             <span className={`badge ${filaActual.nivelVence === "vencido" ? "rojo" : filaActual.nivelVence === "pronto" ? "ambar" : "gris"}`}>

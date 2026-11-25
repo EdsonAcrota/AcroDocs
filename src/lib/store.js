@@ -1014,7 +1014,7 @@ export const eliminarDocumento = (itemId, docId) => {
   return true;
 };
 
-// Marca un requisito del hito como «No corresponde» (o vuelve a exigirlo): se da por cumplido y deja de
+// Marca un requisito del hito como «No corresponde» (o vuelve a exigirlo): cuenta como completado y deja de
 // contar como pendiente. Exige el mismo permiso que marcar el estado del hito. Un requisito con archivos
 // no se puede marcar: primero hay que eliminarlos.
 export const marcarRequisitoNoCorresponde = (itemId, requisito, noCorresponde = true) => {
@@ -1034,7 +1034,7 @@ export const marcarRequisitoNoCorresponde = (itemId, requisito, noCorresponde = 
     objeto: "hito",
     objetoId: item.id,
     tramiteId: item.tramite_id,
-    detalle: `${item.codigo} — ${requisito}: ${noCorresponde ? "marcado como «No corresponde» (se da por cumplido)" : "vuelve a exigirse"}`,
+    detalle: `${item.codigo} — ${requisito}: ${noCorresponde ? "marcado como «No corresponde» (cuenta como completado)" : "vuelve a exigirse"}`,
   });
   write(data);
   return clonar(item);
