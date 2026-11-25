@@ -46,3 +46,9 @@
   .pasos-tramite .tb-celda[data-etiqueta]::before { content: attr(data-etiqueta) ": "; margin-right: 3px; color: var(--muted); font-size: 11px; font-weight: 600; }
 }
 .tb-fila .pasos-incidencias, .tb-fila .pasos-anulados { flex-direction: column; align-items: flex-start; }
+
+/* ---------- Impresión ---------- */
+@media print {
+  .registro-minimo, .pasos-tramite .acciones-paso, .pasos-tramite .btn-icono { display: none !important; }
+  .pasos-tramite .tb-fila { break-inside: avoid; }
+}

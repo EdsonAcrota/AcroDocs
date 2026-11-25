@@ -121,20 +121,20 @@ Cada contrato indica quién lo ejecuta: **la empresa** o **un consorcio** (nombr
 
 ## Seguimiento por pasos
 
-Un trámite con pasos se sigue como una secuencia, por ejemplo la ampliación de plazo:
+Un trámite (por ejemplo, la ampliación de plazo) se sigue como una **tabla de pasos** en la ventana de su hito, y los trámites de un contrato se listan en su pestaña **Trámites**. Cada fila trae lo que define la norma: el paso, **quién** lo tiene, el **plazo**, el tipo de día, cuándo **vence** y una **nota** con su base legal:
 
 ```text
-✔ Asiento de inicio de la causal          CO · 03/11/2026
-✔ Asiento de fin de la causal             CO · 10/11/2026
-● Presentar la solicitud                  vence 24/11/2026 (10 días hábiles desde el fin de la causal)
-○ Informe de la supervisión               plazo por definir
-○ Pronunciamiento de la entidad           plazo por definir · posible silencio positivo
+Paso                              Quién        Plazo          Día      Vence    N.º de registro
+✔ Asiento de inicio de la causal  Contratista  —              —        —        Asiento 112
+● Presentar la solicitud          Contratista  10             hábiles  28 nov   [Registrar]
+○ Informe de la supervisión       Supervisión  por verificar  —        —        —
 ```
 
 - Cada paso tiene un **responsable** (contratista, supervisión o entidad), un plazo en días hábiles o calendario y las **alertas** (por ejemplo 5, 3 y 1 días antes).
-- Cada movimiento que registras (asiento del cuaderno, presentación, conformidad, pronunciamiento, observación) lleva fecha, número de documento y, si quieres, el archivo. La fecha del movimiento **arranca el plazo del paso siguiente**.
+- **Registrar un paso pide lo mínimo:** el **N.º de registro** (de mesa de partes, asiento o carta) o la **foto o el archivo** del documento, y con uno basta. La fecha es la de hoy y se puede cambiar, nunca a una fecha futura. El tipo de movimiento lo deduce el sistema del paso. La fecha del registro **arranca el plazo del paso siguiente**.
+- Los pasos y plazos salen del catálogo, con su base legal en **“Base legal (artículo)”**. Un plazo sin confirmar se muestra **“por verificar”** y no genera alertas. El contenido normativo (Ley 32069 y su Reglamento, y la Ley del Procedimiento Administrativo General) se carga por lotes, con cada plazo confirmado contra el texto oficial.
 - Si la supervisión o la entidad no actúan, el plazo del paso siguiente corre desde el **vencimiento** del anterior, así el atraso se detecta igual.
-- **Observaciones:** el revisor puede observar; el contratista las levanta (con su propio plazo) y el trámite vuelve al paso que observó. Se cuenta cada ronda.
+- **Observaciones:** en los pasos de supervisión y entidad aparece **“Observado”**, con el mismo registro mínimo. El contratista las levanta desde la fila **“Subsanar observaciones”** (con su propio plazo) y el trámite vuelve al paso que observó. Se cuenta cada ronda y cada observación queda a la vista bajo su paso.
 - **Se puede registrar un paso fuera de orden**; los pasos saltados quedan “sin respuesta”.
 - **Anular** un movimiento nunca lo borra: queda tachado con su motivo, el flujo se recalcula y se anota en el historial.
 - El **estado del hito lo determinan los pasos**. Solo se puede dar por “No aplica” o reabrir.
