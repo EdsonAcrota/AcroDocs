@@ -7,7 +7,7 @@ import {
   agregarPeriodo, getConfigFianzas, guardarConfigFianzas, guardarPlantilla,
   actualizarCatalogoPorClave, agregarCatalogoHito, moverItem, hoyISO, flujoDeItem,
   estadoCatalogoDeHito, actualizarCatalogoDesdeHito, convertirEnCatalogoLista, describirCamposCatalogo,
-  listProcedimientos, getProcedimiento, crearProcedimiento, actualizarProcedimiento,
+  listProcedimientos, actualizarProcedimiento,
   eliminarProcedimiento, agregarMovimientoProcedimiento,
   ESTADOS_TRAMITE, PRIORIDADES_TRAMITE, TIPOS_MOVIMIENTO,
   nombreEjecutor, validarEjecutor,
@@ -108,8 +108,6 @@ export default function TramiteDetalle() {
   const [items, setItems] = useState(listItems(id));
   const [procedimientos, setProcedimientos] = useState(listProcedimientos(id));
   const [procedimientoId, setProcedimientoId] = useState(null);
-  const [modalProcedimiento, setModalProcedimiento] = useState(false);
-  const [procForm, setProcForm] = useState({});
   const [movForm, setMovForm] = useState({});
   const [procArchivo, setProcArchivo] = useState(null);
   const [errorProc, setErrorProc] = useState("");
@@ -156,11 +154,6 @@ export default function TramiteDetalle() {
     () => (tarea ? estadoCatalogoDeHito(tarea.id) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tarea]
-  );
-
-  const tramitesVinculados = useMemo(
-    () => (tarea ? items.filter((i) => i.hito_id === tarea.id) : []),
-    [items, tarea]
   );
 
   const hitoPadre = useMemo(
@@ -383,29 +376,10 @@ export default function TramiteDetalle() {
     setEditando(false);
   };
 
-  const abrirNuevoProcedimiento = (hitoId = "") => {
-    setErrorProc("");
-    setProcForm({ nombre: "", hitoId, destino: "entidad", descripcion: "" });
-    setModalProcedimiento(true);
-  };
-
   // «+ Nuevo trámite» abre el selector de trámites del catálogo (Ampliación de plazo, Adicional…).
   const abrirNuevoTramite = () => {
     setEventualSel("");
     setModalEventual(true);
-  };
-
-  const guardarProcedimiento = (e) => {
-    e.preventDefault();
-    if (!puedeIniciarTramite) return;
-    try {
-      const creado = crearProcedimiento({ ...procForm, tramiteId: id });
-      recargar();
-      setModalProcedimiento(false);
-      setProcedimientoId(creado.id);
-    } catch (err) {
-      setErrorProc(err?.message || "No se pudo crear el trámite.");
-    }
   };
 
   const abrirProcedimiento = (proc) => {
@@ -1713,75 +1687,6 @@ export default function TramiteDetalle() {
               ) : null}
             </div>
           </div>
-        </div>
-      )}
-
-      {modalProcedimiento && (
-        <div className="modal-fondo" onClick={(e) => e.target === e.currentTarget && setModalProcedimiento(false)}>
-          <form className="modal" onSubmit={guardarProcedimiento}>
-            <div className="modal-cab">
-              <div>
-                <h3>Nuevo trámite</h3>
-                <span className="ref">Procedimiento para cumplir un hito. La entidad y la obra se toman del contrato abierto.</span>
-              </div>
-              <button type="button" className="cerrar" onClick={() => setModalProcedimiento(false)}>×</button>
-            </div>
-            <div className="modal-cuerpo">
-              {errorProc && <div className="alerta">{errorProc}</div>}
-              <div className="nota-info">
-                <strong>Entidad:</strong> {tramite.entidad || "—"} <br />
-                <strong>Obra:</strong> {tramite.codigo} · {tramite.denominacion}
-              </div>
-              <div className="grid-form">
-                <label className="campo-grupo ancho-completo">
-                  <span className="campo">Hito que debe cumplir *</span>
-                  <select
-                    required
-                    value={procForm.hitoId || ""}
-                    onChange={(e) => {
-                      const hito = items.find((i) => i.id === e.target.value);
-                      setProcForm((f) => ({
-                        ...f,
-                        hitoId: e.target.value,
-                        nombre: f.nombre && !f.nombre.startsWith("Trámite para ") ? f.nombre : (hito ? `Trámite para ${hito.codigo} ${hito.nombre}` : ""),
-                      }));
-                    }}
-                  >
-                    <option value="">Selecciona un hito</option>
-                    {items.filter((i) => i.estado !== "No aplica").map((i) => (
-                      <option key={i.id} value={i.id}>{i.codigo} · {i.nombre}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="campo-grupo ancho-completo">
-                  <span className="campo">Nombre del trámite</span>
-                  <input value={procForm.nombre || ""} onChange={(e) => setProcForm({ ...procForm, nombre: e.target.value })} placeholder="Ej. Trámite de ampliación de plazo" />
-                </label>
-                <label className="campo-grupo">
-                  <span className="campo">Destino</span>
-                  <select value={procForm.destino || "entidad"} onChange={(e) => setProcForm({ ...procForm, destino: e.target.value })}>
-                    <option value="entidad">Entidad</option>
-                    <option value="supervision">Supervisión de obra</option>
-                    <option value="interno">Interno</option>
-                  </select>
-                </label>
-                <label className="campo-grupo">
-                  <span className="campo">Prioridad</span>
-                  <select value={procForm.prioridad || "Normal"} onChange={(e) => setProcForm({ ...procForm, prioridad: e.target.value })}>
-                    {PRIORIDADES_TRAMITE.map((p) => <option key={p}>{p}</option>)}
-                  </select>
-                </label>
-                <label className="campo-grupo ancho-completo">
-                  <span className="campo">Descripción</span>
-                  <textarea rows="2" value={procForm.descripcion || ""} onChange={(e) => setProcForm({ ...procForm, descripcion: e.target.value })} placeholder="Qué se gestiona y qué documento objetivo se espera…" />
-                </label>
-              </div>
-            </div>
-            <div className="modal-pie">
-              <button type="button" className="btn" onClick={() => setModalProcedimiento(false)}>Cancelar</button>
-              <button type="submit" className="btn primario" disabled={!procForm.hitoId}>Crear trámite</button>
-            </div>
-          </form>
         </div>
       )}
 

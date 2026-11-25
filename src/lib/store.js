@@ -57,13 +57,6 @@ const uid = () =>
     ? crypto.randomUUID()
     : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-const normalizar = (texto) =>
-  String(texto || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/g, "");
-
 const ordenarTareas = (tareas) =>
   [...tareas].sort((a, b) => String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", { numeric: true }));
 
@@ -805,14 +798,6 @@ export const deleteTramite = (id) => {
 // ---------- Expediente: hitos y trámites ----------
 export const listItems = (tramiteId) =>
   ordenarTareas(read().items.filter((i) => i.tramite_id === tramiteId));
-
-export const listHitos = (tramiteId) =>
-  listItems(tramiteId).filter((i) => i.tipo !== "tramite");
-
-export const listTramitesInternos = (tramiteId, hitoId = null) =>
-  listItems(tramiteId).filter(
-    (i) => i.tipo === "tramite" && (!hitoId || i.hito_id === hitoId)
-  );
 
 export const getItem = (id) => read().items.find((i) => i.id === id) || null;
 
@@ -1634,39 +1619,6 @@ export const agregarMovimientoProcedimiento = (id, datos = {}) => {
   return clonar(movimiento);
 };
 
-export const listarCargosProcedimiento = (id) => {
-  const data = read();
-  return (data.cargos || []).filter((c) => c.procedimientoId === id);
-};
-
-export const agregarDocumentoProcedimiento = (id, meta = {}) => {
-  const data = read();
-  const proc = (data.procedimientos || []).find((p) => p.id === id);
-  if (!proc) throw new Error("El trámite no existe.");
-  exigirEn(data, "subir", proc.tramiteId);
-  if (!Array.isArray(proc.documentos)) proc.documentos = [];
-  proc.documentos.push({ id: uid(), ...meta, fecha: meta.fecha || hoy() });
-  anotarHistorial(data, {
-    accion: "subir", objeto: "tramite", objetoId: id, tramiteId: proc.tramiteId,
-    detalle: `Documento interno «${meta.nombre || "sin nombre"}» en el trámite «${proc.nombre}».`,
-  });
-  write(data);
-  return clonar(proc.documentos[proc.documentos.length - 1]);
-};
-
-export const eliminarDocumentoProcedimiento = (id, docId) => {
-  const data = read();
-  const proc = (data.procedimientos || []).find((p) => p.id === id);
-  if (!proc) throw new Error("El trámite no existe.");
-  exigirEn(data, "borrar_doc", proc.tramiteId);
-  const doc = (proc.documentos || []).find((d) => d.id === docId);
-  if (!doc) return false;
-  if (doc.archivoId) eliminarArchivo(doc.archivoId).catch(() => {});
-  proc.documentos = proc.documentos.filter((d) => d.id !== docId);
-  write(data);
-  return true;
-};
-
 // Eventuales y opcionales activos, con los alias anteriores (dias, habiles, base).
 export const listarEventuales = (tipo) => listarEventualesCatalogo(tipo, read().catalogo).map(conAlias);
 
@@ -1943,14 +1895,6 @@ export const tareasConPlazo = () =>
     .filter((t) => t.fecha_limite && t.estado !== "Completado" && t.estado !== "No aplica")
     .sort((a, b) => a.fecha_limite.localeCompare(b.fecha_limite));
 
-export const estadoPlazo = (tarea) => {
-  if (!tarea?.fecha_limite) return "sin-plazo";
-  const dias = diasEntre(hoy(), tarea.fecha_limite);
-  if (dias < 0) return "vencido";
-  if (dias <= 7) return "por-vencer";
-  return "vigente";
-};
-
 // Respaldo completo en JSON. Exige `respaldo` y nunca incluye las contraseñas demo.
 export const exportarDatos = () => {
   const data = read();
@@ -1960,9 +1904,6 @@ export const exportarDatos = () => {
 };
 
 export const hoyISO = hoy;
-export const sumarDiasCalendario = sumarDias;
-export const etapasObra = ["Contrato y expediente", "Inicio y aseguramiento", "Ejecución de obra", "Recepción y liquidación"];
-export const etapasConsultoria = ["Contrato y expediente", "Inicio y equipo", "Ejecución del servicio", "Entregables y valorizaciones", "Recepción y liquidación"];
 
 
 // ---------- Seguimiento por pasos ----------
