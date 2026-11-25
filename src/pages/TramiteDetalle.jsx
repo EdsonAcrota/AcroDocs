@@ -1419,7 +1419,7 @@ export default function TramiteDetalle() {
                   <InsigniaClase item={tarea} />
                   {hitoPadre && <button type="button" className="btn mini" onClick={() => abrirTarea(hitoPadre)}>← Hito {hitoPadre.codigo}</button>}
                   {silencioProducido(tarea) && <span className="badge rojo">Silencio positivo</span>}
-                  {tarea.fecha_limite && (
+                  {tarea.fecha_limite && estadoVencimiento(tarea) !== "sin-plazo" && (
                     <span className={`badge ${estadoVencimiento(tarea) === "vencido" ? "rojo" : estadoVencimiento(tarea) === "por-vencer" ? "ambar" : "gris"}`}>
                       {textoVencimiento(tarea)}
                     </span>
