@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { listTramites, createTramite, resumenTramite, nombreEjecutor, puede } from "../lib/store.js";
+import { listTramites, createTramite, resumenTramite, nombreEjecutor, puede, hoyISO } from "../lib/store.js";
+import { diasEntre } from "../lib/fechas.js";
+import { agruparContratosPorEstado, avataresEjecutor } from "../lib/tablero.js";
+import { colorEstadoContrato } from "../lib/estados.js";
+import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, Avatar } from "../components/tablero/index.js";
 import EjecutorForm from "../components/EjecutorForm.jsx";
 
 const fmt = (n) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", maximumFractionDigits: 0 }).format(n || 0);
@@ -14,6 +18,18 @@ const inicial = {
 
 const esConsorcio = (t) => t.ejecutor?.tipo === "consorcio";
 
+const COLUMNAS = "minmax(0,2.6fr) 130px 120px minmax(120px,1.2fr) 110px 80px";
+const ENCABEZADOS = ["Contrato", "Estado", "Ejecutor", "Expediente", "Fin", ""];
+
+// El fin de ejecución se marca en rojo si venció y en ámbar si vence en 30 días o menos,
+// salvo que el contrato ya esté recepcionado o liquidado.
+const claseFin = (t) => {
+  if (!t.fecha_fin || t.estado === "Recepcionado" || t.estado === "Liquidado") return "";
+  const dias = diasEntre(hoyISO(), t.fecha_fin);
+  if (dias < 0) return "texto-rojo";
+  return dias <= 30 ? "texto-ambar" : "";
+};
+
 export default function Tramites() {
   const puedeCrear = puede("crear");
   const [tramites, setTramites] = useState(listTramites());
@@ -21,6 +37,8 @@ export default function Tramites() {
   const [estado, setEstado] = useState("Todos");
   // "todos" | "empresa" | "consorcios" | "c:<nombre del consorcio>"
   const [ejecutorFiltro, setEjecutorFiltro] = useState("todos");
+  // "estado" (por defecto) o "ninguno".
+  const [agrupar, setAgrupar] = useState("estado");
   const [mostrarForm, setMostrarForm] = useState(false);
   const [form, setForm] = useState(inicial);
   const [error, setError] = useState("");
@@ -63,6 +81,48 @@ export default function Tramites() {
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
+  // Una fila del tablero: tocarla abre el contrato. El enlace del código y el botón Abrir
+  // detienen el clic para no navegar dos veces.
+  const fila = (t, color) => {
+    const r = resumenTramite(t.id);
+    const { avatares, extra } = avataresEjecutor(t, nombres.get(t.id));
+    const detenerClic = (e) => e.stopPropagation();
+    return (
+      <FilaTablero key={t.id} color={color} onAbrir={() => navigate(`/tramite/${t.id}`)}>
+        <div className="tb-celda principal">
+          <Link className="codigo-link" to={`/tramite/${t.id}`} onClick={detenerClic}>{t.codigo}</Link>
+          <div className="celda-principal">{t.denominacion}</div>
+          <div className="ref">{t.entidad} · {fmt(t.monto)}</div>
+        </div>
+        <div className="tb-celda centro">
+          <EstadoCelda texto={t.estado || "Sin estado"} color={colorEstadoContrato(t.estado)} />
+        </div>
+        <div className="tb-celda centro fila-h">
+          <div className="avatares">
+            {avatares.map((a, i) => <Avatar key={i} texto={a.texto} titulo={a.titulo} />)}
+            {extra > 0 && <span className="avatares-extra">+{extra}</span>}
+          </div>
+          <div className="ref solo-movil">{nombres.get(t.id)}</div>
+        </div>
+        <div className="tb-celda centro">
+          <div className="avance-tabla">
+            <div className="barra"><div className="barra-fill" style={{ width: `${r.pct}%` }} /></div>
+            <span>{r.completados}/{r.total} · {r.pct}%</span>
+          </div>
+          <div className="ref">{r.docsCargados} archivo(s) · {r.requisitosPendientes} pendiente(s)</div>
+        </div>
+        <div className={`tb-celda centro ${claseFin(t)}`}>
+          <span><span className="solo-movil">Fin </span>{fecha(t.fecha_fin)}</span>
+        </div>
+        <div className="tb-celda centro solo-pc">
+          <Link className="btn mini" to={`/tramite/${t.id}`} onClick={detenerClic}>Abrir</Link>
+        </div>
+      </FilaTablero>
+    );
+  };
+
+  const grupos = agrupar === "estado" ? agruparContratosPorEstado(filtrados) : [];
+
   return (
     <div>
       <div className="vista-encabezado">
@@ -91,54 +151,31 @@ export default function Tramites() {
             <option value="consorcios">Todos los consorcios</option>
             {consorcios.map((nombre) => <option key={nombre} value={`c:${nombre}`}>{nombre}</option>)}
           </select>
+          <select value={agrupar} onChange={(e) => setAgrupar(e.target.value)} aria-label="Agrupar contratos">
+            <option value="estado">Agrupar: Estado</option>
+            <option value="ninguno">Sin agrupar</option>
+          </select>
           <span className="contador">{filtrados.length} resultado(s)</span>
         </div>
-
-        <div className="tabla-wrap">
-          <table className="tabla tabla-tarjetas tabla-contratos">
-            <thead>
-              <tr>
-                <th>Código</th><th>Denominación</th><th>Objeto</th><th>Ejecutor</th>
-                <th>Expediente</th><th>Ejecución</th><th>Estado</th><th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((t) => {
-                const r = resumenTramite(t.id);
-                return (
-                  <tr key={t.id}>
-                    <td><Link className="codigo-link" to={`/tramite/${t.id}`}>{t.codigo}</Link></td>
-                    <td>
-                      <div className="celda-principal">{t.denominacion}</div>
-                      <div className="ref">{t.entidad} · {fmt(t.monto)}</div>
-                    </td>
-                    <td data-label="Objeto"><span className="badge azul">{t.tipo_objeto}</span></td>
-                    <td data-label="Ejecutor">
-                      <div>
-                        <div className="celda-principal">{nombres.get(t.id)}</div>
-                        <div className="ref">{esConsorcio(t) ? `Consorcio · ${(t.ejecutor.integrantes || []).length} integrante(s)` : "Ejecución directa"}</div>
-                      </div>
-                    </td>
-                    <td data-label="Expediente">
-                      <div className="celda-avance">
-                        <div className="avance-tabla">
-                          <div className="barra"><div className="barra-fill" style={{ width: `${r.pct}%` }} /></div>
-                          <span>{r.completados}/{r.total} · {r.pct}%</span>
-                        </div>
-                        <div className="ref">{r.docsCargados} archivo(s) · {r.requisitosPendientes} pendiente(s)</div>
-                      </div>
-                    </td>
-                    <td className="fechas" data-label="Ejecución"><div>{fecha(t.fecha_inicio)}<br /><span className="ref">al {fecha(t.fecha_fin)}</span></div></td>
-                    <td data-label="Estado"><span className={`badge ${t.estado === "En ejecución" ? "verde" : t.estado === "Paralizado" ? "rojo" : "gris"}`}>{t.estado}</span></td>
-                    <td><Link className="btn mini" to={`/tramite/${t.id}`}>Abrir</Link></td>
-                  </tr>
-                );
-              })}
-              {filtrados.length === 0 && <tr><td colSpan="8"><div className="vacio">No se encontraron contratos.</div></td></tr>}
-            </tbody>
-          </table>
-        </div>
       </div>
+
+      {filtrados.length === 0 && (
+        <div className="tarjeta"><div className="vacio">No se encontraron contratos.</div></div>
+      )}
+
+      {filtrados.length > 0 && agrupar === "estado" && grupos.map((g) => (
+        <GrupoTablero key={g.estado} nombre={g.estado} color={g.color} resumen={`${g.contratos.length} contrato(s)`}>
+          <Tablero columnas={COLUMNAS} encabezados={ENCABEZADOS}>
+            {g.contratos.map((t) => fila(t, g.color))}
+          </Tablero>
+        </GrupoTablero>
+      ))}
+
+      {filtrados.length > 0 && agrupar !== "estado" && (
+        <Tablero columnas={COLUMNAS} encabezados={ENCABEZADOS}>
+          {filtrados.map((t) => fila(t, colorEstadoContrato(t.estado)))}
+        </Tablero>
+      )}
 
       {puedeCrear && mostrarForm && (
         <div className="modal-fondo" onClick={(e) => e.target === e.currentTarget && setMostrarForm(false)}>

@@ -640,7 +640,6 @@ input[readonly] { background: var(--sheet-2); color: var(--muted); }
   }
   .tabla.tabla-tarjetas td:not([data-label]) { display: block; }
   .tabla.tabla-tarjetas td > div { min-width: 0; }
-  .tabla-contratos td:last-child .btn { width: 100%; min-height: 44px; }
   .tabla.tabla-tarjetas td:not([data-label])::before,
   .tabla.tabla-tarjetas td:first-child::before,
   .tabla.tabla-tarjetas td:last-child::before { display: none; }
