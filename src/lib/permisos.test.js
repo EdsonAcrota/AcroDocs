@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PERMISOS, ROLES, MATRIZ_INICIAL, ROL_ANTIGUO, tienePermiso, veContrato } from "./permisos.js";
+import { PERMISOS, ROLES, MATRIZ_INICIAL, tienePermiso, veContrato } from "./permisos.js";
 
 describe("permisos", () => {
   it("gerente tiene todo aunque la matriz diga otra cosa", () => {
@@ -71,11 +71,5 @@ describe("permisos", () => {
     expect(Object.keys(MATRIZ_INICIAL)).toEqual(ROLES.map((r) => r.clave));
     expect(MATRIZ_INICIAL.residente).toEqual(["estado", "subir", "descargar", "registrar", "alertas"]);
     expect(MATRIZ_INICIAL.consulta).toEqual(["ver_todos", "descargar"]);
-  });
-
-  it("migración de roles antiguos", () => {
-    expect(ROL_ANTIGUO).toEqual({
-      admin: "gerente", logistica: "asis_adm", area_usuaria: "asis_tec", legal: "legal", lectura: "consulta",
-    });
   });
 });

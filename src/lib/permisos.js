@@ -57,15 +57,6 @@ export const MATRIZ_INICIAL = {
   consulta: ["ver_todos", "descargar"],
 };
 
-// Roles del sistema anterior -> rol nuevo (migración de usuarios guardados).
-export const ROL_ANTIGUO = {
-  admin: "gerente",
-  logistica: "asis_adm",
-  area_usuaria: "asis_tec",
-  legal: "legal",
-  lectura: "consulta",
-};
-
 // El gerente siempre tiene todo: no depende de lo que diga la matriz.
 const esGerente = (usuario) => usuario?.rol === "gerente";
 

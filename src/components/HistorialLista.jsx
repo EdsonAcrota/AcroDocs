@@ -9,7 +9,8 @@ const ACCION = {
   eliminar: { texto: "Eliminó", clase: "rojo" },
   reemplazar: { texto: "Reemplazó", clase: "ambar" },
   anular: { texto: "Anuló", clase: "rojo" },
-  corregir: { texto: "Corrigió", clase: "ambar" },
+  archivar: { texto: "Archivó", clase: "gris" },
+  registrar: { texto: "Registró", clase: "azul" },
 };
 
 const OBJETO = {
@@ -18,6 +19,7 @@ const OBJETO = {
   documento: "documento",
   cargo: "cargo",
   movimiento: "movimiento",
+  tramite: "trámite",
   usuarios: "usuario",
   permisos: "permisos",
   catalogo: "catálogo",

@@ -45,13 +45,13 @@ const FORMAS = {
   ),
 };
 
-export default function Icono({ nombre, tam = 20 }) {
+export default function Icono({ nombre }) {
   const forma = FORMAS[nombre];
   if (!forma) return null;
   return (
     <svg
-      width={tam}
-      height={tam}
+      width={20}
+      height={20}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
