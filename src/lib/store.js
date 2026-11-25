@@ -1958,7 +1958,7 @@ function sincronizarItemEn(data, item) {
 }
 
 // Crea el movimiento dentro de una escritura que ya está abierta: lo usan
-// registrarMovimiento, registrarSilencio y la mesa de partes.
+// registrarMovimiento y registrarSilencio.
 export const crearMovimientoEn = (data, item, datos) => {
   exigirEn(data, "registrar", item.tramite_id);
   if (!item.pasos?.length) throw new Error("Este hito no tiene seguimiento por pasos.");

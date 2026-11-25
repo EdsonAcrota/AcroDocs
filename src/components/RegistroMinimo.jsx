@@ -38,7 +38,7 @@ export default function RegistroMinimo({ titulo, hoy, onGuardar, onCancelar }) {
       <h5>Registrar: {titulo}</h5>
       <div className="registro-minimo-campos">
         <label className="campo-grupo">
-          <span className="campo">N.º de registro (mesa de partes)</span>
+          <span className="campo">N.º de registro</span>
           <input value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ej. 2026-004512" disabled={guardando} />
         </label>
         <div className="campo-grupo">

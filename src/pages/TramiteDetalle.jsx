@@ -386,7 +386,7 @@ export default function TramiteDetalle() {
 
   const borrarProcedimiento = () => {
     if (!proc || !permiso.borrar_hito) return;
-    if (!window.confirm(`¿Eliminar el trámite “${proc.nombre}”? Sus cargos quedan en mesa de partes pero se desvinculan.`)) return;
+    if (!window.confirm(`¿Eliminar el trámite “${proc.nombre}”? Se eliminan también sus movimientos y documentos.`)) return;
     try {
       eliminarProcedimiento(proc.id);
       setProcedimientoId(null);
@@ -2047,7 +2047,7 @@ export default function TramiteDetalle() {
               {listarHitosOpcionales(tramite.tipo_objeto).length === 0 && (
                 <div className="vacio">No hay hitos opcionales para este tipo de contrato.</div>
               )}
-              <div className="nota-info">Estos hitos se agregan solo a este contrato. Para que aparezcan en obras nuevas, regístralos en Configuración → Catálogo personalizado de hitos.</div>
+              <div className="nota-info">Estos hitos se agregan solo a este contrato. Para que aparezcan en obras nuevas, guárdalos en el Catálogo.</div>
             </div>
             <div className="modal-pie">
               <button type="button" className="btn" onClick={() => setModalOpcional(false)}>Cancelar</button>

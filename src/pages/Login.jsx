@@ -70,8 +70,8 @@ export default function Login({ onLogin, aviso = "" }) {
         {MODO_NUBE ? (
           <div className="login-demo">
             <div className="login-nota">
-              Los datos se guardan en la nube y se ven igual en cualquier dispositivo. Los archivos adjuntos todavía se
-              guardan en el navegador donde se subieron. Si olvidaste tu contraseña, pide al gerente general que la restablezca.
+              Los datos y los archivos adjuntos se guardan en la nube y se ven igual en cualquier dispositivo.
+              Si olvidaste tu contraseña, pide al gerente general que la restablezca.
             </div>
           </div>
         ) : (
