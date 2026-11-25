@@ -10,10 +10,10 @@
   --muted: #697075;
   --line: #e4dccd;
   --line-soft: #efe8da;
-  --blue: #1c7a8a;
-  --blue-deep: #155e6b;
-  --blue-wash: #d9eef4;
-  --blue-line: #b7dbe3;
+  --blue: #0b8fa6;
+  --blue-deep: #0a6f82;
+  --blue-wash: #d6f0f5;
+  --blue-line: #a9dce6;
   --green: #1e6b4f;
   --green-wash: #dcefe4;
   --green-line: #bfe0cd;
@@ -26,6 +26,17 @@
   --violet: #5b4c86;
   --violet-wash: #e9e3f7;
   --violet-line: #d3c9ee;
+  /* Colores vivos para estados, grupos y avatares. Los tonos oscuros de arriba
+     (--green, --amber, --red, --violet) siguen siendo el color de texto sobre los pasteles. */
+  --ok: #18b57a;
+  --warn: #f5a30a;
+  --warn-ink: #3b2a00;
+  --bad: #ea4a5f;
+  --info: #3b8fe8;
+  --vio: #8d68d9;
+  --neutro: #98a1b0;
+  --naranja: #f2874b;
+  --rosa: #e86a9a;
   --radius: 12px;
   --radio-campo: 12px;
   --radio-tarjeta: 20px;
@@ -166,10 +177,10 @@ h1, h2, h3, h4 {
   display: grid; place-items: center; font-family: var(--mono);
   font-weight: 700; font-size: 11px; flex: 0 0 40px;
 }
-.kpi-ico.azul { color: var(--blue-deep); }
-.kpi-ico.violeta { color: var(--violet); }
-.kpi-ico.ambar { color: var(--amber); }
-.kpi-ico.rojo { color: var(--red); }
+.kpi-ico.azul { background: var(--blue); color: #fff; }
+.kpi-ico.violeta { background: var(--vio); color: #fff; }
+.kpi-ico.ambar { background: var(--warn); color: var(--warn-ink); }
+.kpi-ico.rojo { background: var(--bad); color: #fff; }
 .kpi .valor { font-size: 29px; font-weight: 700; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
 .kpi .rotulo { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
 
@@ -262,7 +273,7 @@ input, select, textarea {
   font: inherit; font-size: 15px; background: var(--sheet); color: var(--ink); outline: none;
   transition: border-color .15s, box-shadow .15s;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(28, 122, 138, .18); }
+input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11, 143, 166, .2); }
 textarea { resize: vertical; min-height: 70px; }
 input[readonly] { background: var(--sheet-2); color: var(--muted); }
 .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
@@ -313,6 +324,14 @@ input[readonly] { background: var(--sheet-2); color: var(--muted); }
 .tabs button.activo { background: var(--blue); color: #fff; }
 .tab-num { background: var(--line-soft); color: var(--ink-2); border-radius: var(--radio-pill); padding: 1px 8px; font-size: 11.5px; margin-left: 4px; }
 .tabs button.activo .tab-num { background: rgba(255, 255, 255, .25); color: #fff; }
+/* PC y tablet: las pestañas van subrayadas; en celular se quedan como píldoras. */
+@media (min-width: 700px) {
+  .tabs { gap: 14px; border-bottom: 1px solid var(--line); }
+  .tabs button { border-radius: 0; padding: 9px 4px 11px; }
+  .tabs button:hover { background: transparent; color: var(--ink); }
+  .tabs button.activo { background: transparent; color: var(--blue-deep); box-shadow: inset 0 -2px 0 var(--blue); }
+  .tabs button.activo .tab-num { background: var(--blue-wash); color: var(--blue-deep); }
+}
 .item-doc { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .item-doc:last-child { border-bottom: 0; }
 .item-doc .nom { flex: 1; min-width: 0; }
@@ -490,7 +509,7 @@ input[readonly] { background: var(--sheet-2); color: var(--muted); }
 .eventuales-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 9px; margin-bottom: 12px; }
 .eventual-opcion { display: flex; flex-direction: column; gap: 3px; text-align: left; border: 1px solid var(--line); background: var(--sheet); border-radius: 16px; padding: 12px 14px; cursor: pointer; font: inherit; color: var(--ink); }
 .eventual-opcion:hover { border-color: var(--blue); background: var(--sheet-2); }
-.eventual-opcion.seleccionada { border-color: var(--blue); background: var(--blue-wash); box-shadow: 0 0 0 2px rgba(28, 122, 138, .25); }
+.eventual-opcion.seleccionada { border-color: var(--blue); background: var(--blue-wash); box-shadow: 0 0 0 2px rgba(11, 143, 166, .28); }
 .eventual-opcion strong { font-size: 14px; color: var(--ink); }
 .eventual-opcion span { font-size: 12.5px; color: var(--muted); }
 .eventual-opcion .ref { font-size: 11.5px; }
