@@ -255,6 +255,34 @@ export const unirRecepcion = (catalogo) => {
   return true;
 };
 
+// La liquidación se cumple con la «Resolución de liquidación» (2026-11-28). En un catálogo guardado,
+// una sola vez y solo donde siga como venía: el documento «Aprobación de la liquidación» pasa a ser
+// «Resolución de liquidación», que queda como documento final si no había uno, y el último paso del
+// camino del primer lote toma su nombre nuevo.
+export const LOTE_LIQUIDACION = "liquidacion-2026-11-28";
+const DOC_LIQUIDACION_ANTERIOR = "Aprobación de la liquidación";
+const DOC_LIQUIDACION = "Resolución de liquidación";
+const PASO_LIQUIDACION = { clave: "pronunciamiento_entidad", anterior: "La entidad se pronuncia", nuevo: "La entidad emite la resolución de liquidación" };
+
+export const ajustarLiquidacion = (catalogo) => {
+  if (!catalogo || typeof catalogo !== "object") return false;
+  const aplicados = Array.isArray(catalogo.lotesCaminos) ? catalogo.lotesCaminos : [];
+  if (aplicados.includes(LOTE_LIQUIDACION)) return false;
+  recorrerPlantillas(catalogo, ({ tipo, plantilla }) => {
+    if (tipo !== "hito" || !["1.5.7", "2.6.4"].includes(plantilla.clave)) return;
+    const docs = Array.isArray(plantilla.docs) ? plantilla.docs : [];
+    if (docs.includes(DOC_LIQUIDACION_ANTERIOR) && !docs.includes(DOC_LIQUIDACION)) {
+      plantilla.docs = docs.map((d) => (d === DOC_LIQUIDACION_ANTERIOR ? DOC_LIQUIDACION : d));
+    }
+    if (!plantilla.cumplimiento && plantilla.docs.includes(DOC_LIQUIDACION)) plantilla.cumplimiento = DOC_LIQUIDACION;
+    for (const paso of plantilla.pasos || []) {
+      if (paso.clave === PASO_LIQUIDACION.clave && paso.nombre === PASO_LIQUIDACION.anterior) paso.nombre = PASO_LIQUIDACION.nuevo;
+    }
+  });
+  catalogo.lotesCaminos = [...aplicados, LOTE_LIQUIDACION];
+  return true;
+};
+
 // La nota por defecto de los hitos eventuales decía "Trámite eventual"; "trámite" ya es
 // otra cosa en la app. Se cambia solo si sigue siendo el texto original, tanto en el
 // catálogo como en los hitos ya creados en los contratos.

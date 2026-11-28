@@ -62,9 +62,10 @@ const PROGRAMA_EJECUCION = [
   paso("revision_supervision", "El supervisor revisa y aprueba", "supervision", "respuesta", { desde: "presentacion" }),
 ];
 
+// La liquidación se cumple con la resolución de liquidación de la entidad (dato de Edson).
 const LIQUIDACION = [
   paso("presentacion", "Presentar la liquidación a la entidad", "contratista", "presentacion"),
-  paso("pronunciamiento_entidad", "La entidad se pronuncia", "entidad", "respuesta", { desde: "presentacion" }),
+  paso("pronunciamiento_entidad", "La entidad emite la resolución de liquidación", "entidad", "respuesta", { desde: "presentacion" }),
 ];
 
 // Recepción de obra: un solo hito. Si el comité encuentra observaciones, se registran como

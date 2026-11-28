@@ -720,9 +720,9 @@
       "docsRequeridos": [
         "Liquidación de obra",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -1422,9 +1422,9 @@
       "docsRequeridos": [
         "Liquidación del contrato",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -2177,9 +2177,9 @@
       "docsRequeridos": [
         "Liquidación de obra",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -2879,9 +2879,9 @@
       "docsRequeridos": [
         "Liquidación del contrato",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -3808,9 +3808,9 @@
       "docsRequeridos": [
         "Liquidación de obra",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -4557,9 +4557,9 @@
       "docsRequeridos": [
         "Liquidación del contrato",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -5307,9 +5307,9 @@
       "docsRequeridos": [
         "Liquidación de obra",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -6016,9 +6016,9 @@
       "docsRequeridos": [
         "Liquidación del contrato",
         "Informe de liquidación",
-        "Aprobación de la liquidación"
+        "Resolución de liquidación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de liquidación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,

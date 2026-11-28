@@ -58,5 +58,6 @@ https://claude.ai/artifact/KaWkx967ypZrDG1Dh9arv5
 ## Fuera de esta etapa
 
 - Confirmar contra el Reglamento los plazos que quedan «por verificar».
-- Definir el documento final de la liquidación y de los entregables de consultoría.
+- Definir el documento final de los entregables de consultoría. (La liquidación ya cierra con la
+  «Resolución de liquidación», 2026-11-28.)
 - Usar «quién lo tiene» también en la pestaña Trámites, el Expediente y el Panel.

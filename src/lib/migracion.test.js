@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   migrarV6aV7, USUARIOS_DEMO, aplicarPerfeccionamientoBases, actualizarPerfeccionamientoItems,
   aplicarPrimerPeriodoManual, renombrarNotaEventuales,
-  aplicarCaminosLote1, unirRecepcion,
+  aplicarCaminosLote1, unirRecepcion, ajustarLiquidacion,
 } from "./migracion.js";
 import { catalogoSemilla } from "./catalogo.js";
 import { MATRIZ_INICIAL, ROLES } from "./permisos.js";
@@ -336,5 +336,23 @@ describe("recepción en un solo hito", () => {
     otro.seccion.hitos.find((h) => h.clave === "1.5.2").nombre = "Informe editado por el usuario";
     unirRecepcion(otro.cat);
     expect(otro.seccion.hitos.filter((h) => ["1.5.1", "1.5.2", "1.5.3"].includes(h.clave))).toHaveLength(3);
+  });
+});
+
+describe("liquidación con resolución", () => {
+  it("cambia el documento por la resolución de liquidación, la deja como documento final y no pisa lo editado", () => {
+    const cat = catalogoSemilla();
+    const { hito: obra } = hitoPorClave(cat.obra, "1.5.7");
+    Object.assign(obra, { docs: ["Liquidación de obra", "Informe de liquidación", "Aprobación de la liquidación"], cumplimiento: "" });
+    obra.pasos = obra.pasos.map((p) => (p.clave === "pronunciamiento_entidad" ? { ...p, nombre: "La entidad se pronuncia" } : p));
+    const { hito: consultoria } = hitoPorClave(cat.consultoria, "2.6.4");
+    Object.assign(consultoria, { docs: ["Mi liquidación"], cumplimiento: "Mi liquidación" });
+
+    expect(ajustarLiquidacion(cat)).toBe(true);
+    expect(obra.docs).toEqual(["Liquidación de obra", "Informe de liquidación", "Resolución de liquidación"]);
+    expect(obra.cumplimiento).toBe("Resolución de liquidación");
+    expect(obra.pasos.at(-1).nombre).toBe("La entidad emite la resolución de liquidación");
+    expect(consultoria).toMatchObject({ docs: ["Mi liquidación"], cumplimiento: "Mi liquidación" });
+    expect(ajustarLiquidacion(cat)).toBe(false);
   });
 });

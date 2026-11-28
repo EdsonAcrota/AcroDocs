@@ -174,7 +174,7 @@ const OBRA = {
           T("1.5.4", "Planos as-built", ["Planos as-built", "Memoria de replanteo"], { dias: 0 }),
           T("1.5.5", "Manual de operación y mantenimiento", ["Manual de operación", "Manual de mantenimiento"], { dias: 0 }),
           T("1.5.6", "Certificados de equipos instalados", ["Certificados de equipos", "Garantías de equipos"], { dias: 0 }),
-          T("1.5.7", "Liquidación de obra", ["Liquidación de obra", "Informe de liquidación", "Aprobación de la liquidación"], { dias: 0 }),
+          T("1.5.7", "Liquidación de obra", ["Liquidación de obra", "Informe de liquidación", "Resolución de liquidación"], { dias: 0, cumplimiento: "Resolución de liquidación" }),
           T("1.5.8", "Archivo del expediente", ["Índice de expediente", "Acta de cierre", "Constancia de archivo"], { dias: 0 }),
         ]),
       ],
@@ -274,7 +274,7 @@ const CONSULTORIA = {
       secciones: [
         S("2.6", "Recepción y liquidación", [
           T("2.6.1", "Recepción del servicio", ["Solicitud de recepción", "Informe final", "Informe de conformidad", "Acta de recepción"], { dias: 0, cumplimiento: "Acta de recepción" }),
-          T("2.6.4", "Liquidación del contrato de consultoría", ["Liquidación del contrato", "Informe de liquidación", "Aprobación de la liquidación"], { dias: 0 }),
+          T("2.6.4", "Liquidación del contrato de consultoría", ["Liquidación del contrato", "Informe de liquidación", "Resolución de liquidación"], { dias: 0, cumplimiento: "Resolución de liquidación" }),
           T("2.6.5", "Archivo del expediente", ["Índice de expediente", "Acta de cierre", "Constancia de archivo"], { dias: 0 }),
         ]),
       ],
