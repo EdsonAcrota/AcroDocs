@@ -51,6 +51,13 @@ https://claude.ai/artifact/KaWkx967ypZrDG1Dh9arv5
   suspensión, intensificación). Plazos de la supervisión y la entidad «por verificar».
 - **Recepción en un solo hito**: «Recepción de obra» (1.5.1) y «Recepción del servicio» (2.6.1)
   reemplazan a la solicitud, el informe y el acta; su documento final es el acta de recepción.
+- **Entregables de consultoría** (2.3.1.1–2.3.1.3 y 2.4.1): se cumplen con la «Conformidad del
+  entregable» (2026-11-28); el último paso es «La entidad revisa y da la conformidad».
+- **Constancia de prestación** (2026-11-28): hito nuevo después de la liquidación y antes del archivo,
+  en obra (1.5.7.1) y consultoría (2.6.4.1). Camino: solicitar la constancia a la entidad (contratista)
+  → la entidad emite la constancia (plazo por verificar). Documento final: «Constancia de prestación».
+  El código cuelga del de la liquidación porque los códigos de la semilla son fijos y los hitos de un
+  contrato se ordenan por código.
 - **Sin camino**: los hitos que no se derivan a nadie (garantías, SCTR, seguros, planes de seguridad y
   de residuos, control de obra, as-built, archivo…). Se cumplen subiendo su documento: el camino muestra
   solo «Reunir los documentos» → «Subir el documento final».
@@ -58,6 +65,6 @@ https://claude.ai/artifact/KaWkx967ypZrDG1Dh9arv5
 ## Fuera de esta etapa
 
 - Confirmar contra el Reglamento los plazos que quedan «por verificar».
-- Definir el documento final de los entregables de consultoría. (La liquidación ya cierra con la
-  «Resolución de liquidación», 2026-11-28.)
+- Confirmar el plazo de la entidad para emitir la constancia de prestación. (Ya definidos, 2026-11-28:
+  la liquidación cierra con la «Resolución de liquidación» y los entregables con la conformidad.)
 - Usar «quién lo tiene» también en la pestaña Trámites, el Expediente y el Panel.
