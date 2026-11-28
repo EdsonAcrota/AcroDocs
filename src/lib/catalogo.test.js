@@ -88,7 +88,7 @@ describe("catalogoSemilla", () => {
 
   it("cada plantilla nace activa, con verificación explícita y id propio; solo los trámites con secuencia traen pasos", () => {
     const todas = plantillasDe(catalogoSemilla());
-    expect(todas.length).toBe(76);
+    expect(todas.length).toBe(78);
     for (const p of todas) {
       expect(typeof p.id).toBe("string");
       expect(typeof p.clave).toBe("string");

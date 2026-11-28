@@ -5,7 +5,7 @@ import { MATRIZ_INICIAL } from "./permisos.js";
 import { FERIADOS_2026, sumarDias, sumarHabiles } from "./fechas.js";
 import {
   catalogoSemilla, recorrerPlantillas, ubicarPlantillas, aplicarCambiosPlantilla,
-  plantillaDesdeHitoPersonal, seccionPara, ambitoDe, AMBITOS, PERIODOS_A_MANO,
+  plantillaDesdeHitoPersonal, seccionPara, ambitoDe, AMBITOS, PERIODOS_A_MANO, asignarCodigos,
 } from "./catalogo.js";
 import { pasosSemillaDe, CLAVES_LOTE_CAMINOS_1 } from "./pasosSemilla.js";
 
@@ -317,6 +317,48 @@ export const entregablesConConformidad = (catalogo) => {
     }
   });
   catalogo.lotesCaminos = [...aplicados, LOTE_ENTREGABLES];
+  return true;
+};
+
+// Hito nuevo «Constancia de prestación» después de la liquidación (2026-11-28, dato de Edson). En un
+// catálogo guardado se inserta una sola vez en la sección de la liquidación, justo después de ella (o
+// antes del archivo, o al final). Su código es el de la liquidación más «.1», para que en los contratos,
+// que se ordenan por código, quede entre la liquidación y el archivo aunque la sección se haya
+// renumerado. Si el usuario lo quita después, no vuelve. Los contratos ya creados no cambian.
+export const LOTE_CONSTANCIA = "constancia-2026-11-28";
+const CONSTANCIA = {
+  obra: { clave: "1.5.7.1", seccion: "1.5", liquidacion: "1.5.7", archivo: "1.5.8" },
+  consultoria: { clave: "2.6.4.1", seccion: "2.6", liquidacion: "2.6.4", archivo: "2.6.5" },
+};
+
+export const agregarConstancia = (catalogo) => {
+  if (!catalogo || typeof catalogo !== "object") return false;
+  const aplicados = Array.isArray(catalogo.lotesCaminos) ? catalogo.lotesCaminos : [];
+  if (aplicados.includes(LOTE_CONSTANCIA)) return false;
+  const semilla = catalogoSemilla();
+  for (const [ambito, ref] of Object.entries(CONSTANCIA)) {
+    let existe = false;
+    recorrerPlantillas(catalogo, (u) => { if (u.tipo === "hito" && u.ambito === ambito && u.plantilla.clave === ref.clave) existe = true; });
+    if (existe) continue;
+    let nuevo = null;
+    recorrerPlantillas(semilla, (u) => { if (u.tipo === "hito" && u.ambito === ambito && u.plantilla.clave === ref.clave) nuevo = u.plantilla; });
+    const secciones = (catalogo[ambito]?.etapas || []).flatMap((e) => e.secciones || []).filter((s) => !s.recurrente);
+    const seccion = secciones.find((s) => (s.hitos || []).some((h) => h.clave === ref.liquidacion))
+      || secciones.find((s) => s.codigo === ref.seccion);
+    if (!nuevo || !seccion) continue;
+    const hitos = seccion.hitos || [];
+    const liquidacion = hitos.findIndex((h) => h.clave === ref.liquidacion);
+    const archivo = hitos.findIndex((h) => h.clave === ref.archivo);
+    const indice = liquidacion !== -1 ? liquidacion + 1 : (archivo !== -1 ? archivo : hitos.length);
+    const anterior = hitos[indice - 1];
+    const codigo = anterior?.codigo ? `${anterior.codigo}.1` : "";
+    const copia = { ...nuevo };
+    if (codigo && !hitos.some((h) => h.codigo === codigo)) copia.codigo = codigo;
+    else delete copia.codigo;
+    seccion.hitos = [...hitos.slice(0, indice), copia, ...hitos.slice(indice)];
+  }
+  asignarCodigos(catalogo);
+  catalogo.lotesCaminos = [...aplicados, LOTE_CONSTANCIA];
   return true;
 };
 

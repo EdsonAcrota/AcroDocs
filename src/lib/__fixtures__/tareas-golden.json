@@ -732,6 +732,29 @@
       "estado": "Pendiente"
     },
     {
+      "codigo": "1.5.7.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "1.5.7.1",
+      "etapaCodigo": "1.5",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "1.5",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
       "codigo": "1.5.8",
       "nombre": "Archivo del expediente",
       "fecha_limite": "",
@@ -1429,6 +1452,29 @@
         "Resolución de liquidación"
       ],
       "docCumplimiento": "Resolución de liquidación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
+      "codigo": "2.6.4.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "2.6.4.1",
+      "etapaCodigo": "2.6",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "2.6",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -2193,6 +2239,29 @@
       "estado": "Pendiente"
     },
     {
+      "codigo": "1.5.7.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "1.5.7.1",
+      "etapaCodigo": "1.5",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "1.5",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
       "codigo": "1.5.8",
       "nombre": "Archivo del expediente",
       "fecha_limite": "",
@@ -2890,6 +2959,29 @@
         "Resolución de liquidación"
       ],
       "docCumplimiento": "Resolución de liquidación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
+      "codigo": "2.6.4.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "2.6.4.1",
+      "etapaCodigo": "2.6",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "2.6",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -3828,6 +3920,29 @@
       "estado": "Pendiente"
     },
     {
+      "codigo": "1.5.7.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "1.5.7.1",
+      "etapaCodigo": "1.5",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "1.5",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
       "codigo": "1.5.8",
       "nombre": "Archivo del expediente",
       "fecha_limite": "",
@@ -4572,6 +4687,29 @@
         "Resolución de liquidación"
       ],
       "docCumplimiento": "Resolución de liquidación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
+      "codigo": "2.6.4.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "2.6.4.1",
+      "etapaCodigo": "2.6",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "2.6",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -5331,6 +5469,29 @@
       "estado": "Pendiente"
     },
     {
+      "codigo": "1.5.7.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "1.5.7.1",
+      "etapaCodigo": "1.5",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "1.5",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
       "codigo": "1.5.8",
       "nombre": "Archivo del expediente",
       "fecha_limite": "",
@@ -6035,6 +6196,29 @@
         "Resolución de liquidación"
       ],
       "docCumplimiento": "Resolución de liquidación",
+      "plazoDias": 0,
+      "plazoBase": "inicio",
+      "plazoHabiles": true,
+      "norma": "Ley 32069 y su Reglamento",
+      "nota": "",
+      "periodo": "",
+      "estado": "Pendiente"
+    },
+    {
+      "codigo": "2.6.4.1",
+      "nombre": "Constancia de prestación",
+      "fecha_limite": "",
+      "tipo": "fijo",
+      "clavePlantilla": "2.6.4.1",
+      "etapaCodigo": "2.6",
+      "etapaNombre": "Recepción y liquidación",
+      "seccionCodigo": "2.6",
+      "seccionNombre": "Recepción y liquidación",
+      "docsRequeridos": [
+        "Solicitud de constancia de prestación",
+        "Constancia de prestación"
+      ],
+      "docCumplimiento": "Constancia de prestación",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,

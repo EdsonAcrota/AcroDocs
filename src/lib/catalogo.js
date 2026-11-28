@@ -175,6 +175,9 @@ const OBRA = {
           T("1.5.5", "Manual de operación y mantenimiento", ["Manual de operación", "Manual de mantenimiento"], { dias: 0 }),
           T("1.5.6", "Certificados de equipos instalados", ["Certificados de equipos", "Garantías de equipos"], { dias: 0 }),
           T("1.5.7", "Liquidación de obra", ["Liquidación de obra", "Informe de liquidación", "Resolución de liquidación"], { dias: 0, cumplimiento: "Resolución de liquidación" }),
+          // 1.5.7.1: los códigos de la semilla son fijos y en los contratos los hitos se ordenan por
+          // código; así la constancia queda entre la liquidación (1.5.7) y el archivo (1.5.8).
+          T("1.5.7.1", "Constancia de prestación", ["Solicitud de constancia de prestación", "Constancia de prestación"], { dias: 0, cumplimiento: "Constancia de prestación" }),
           T("1.5.8", "Archivo del expediente", ["Índice de expediente", "Acta de cierre", "Constancia de archivo"], { dias: 0 }),
         ]),
       ],
@@ -275,6 +278,8 @@ const CONSULTORIA = {
         S("2.6", "Recepción y liquidación", [
           T("2.6.1", "Recepción del servicio", ["Solicitud de recepción", "Informe final", "Informe de conformidad", "Acta de recepción"], { dias: 0, cumplimiento: "Acta de recepción" }),
           T("2.6.4", "Liquidación del contrato de consultoría", ["Liquidación del contrato", "Informe de liquidación", "Resolución de liquidación"], { dias: 0, cumplimiento: "Resolución de liquidación" }),
+          // 2.6.4.1: entre la liquidación (2.6.4) y el archivo (2.6.5), igual que en obra.
+          T("2.6.4.1", "Constancia de prestación", ["Solicitud de constancia de prestación", "Constancia de prestación"], { dias: 0, cumplimiento: "Constancia de prestación" }),
           T("2.6.5", "Archivo del expediente", ["Índice de expediente", "Acta de cierre", "Constancia de archivo"], { dias: 0 }),
         ]),
       ],

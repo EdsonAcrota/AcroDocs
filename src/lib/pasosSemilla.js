@@ -68,6 +68,13 @@ const LIQUIDACION = [
   paso("pronunciamiento_entidad", "La entidad emite la resolución de liquidación", "entidad", "respuesta", { desde: "presentacion" }),
 ];
 
+// Constancia de prestación (obra y consultoría), después de la liquidación: el contratista la
+// solicita y la entidad la emite (dato de Edson). Plazo de la entidad por verificar.
+const CONSTANCIA_PRESTACION = [
+  paso("solicitud", "Solicitar la constancia a la entidad", "contratista", "presentacion"),
+  paso("emision_entidad", "La entidad emite la constancia", "entidad", "respuesta", { desde: "solicitud" }),
+];
+
 // Recepción de obra: un solo hito. Si el comité encuentra observaciones, se registran como
 // «Observado» en su paso; al subsanar, el comité vuelve a verificar.
 const RECEPCION_OBRA = [
@@ -160,6 +167,8 @@ export const PASOS_SEMILLA = {
   "1.2.3": PROGRAMA_EJECUCION,
   "1.5.7": LIQUIDACION,
   "2.6.4": LIQUIDACION,
+  "1.5.7.1": CONSTANCIA_PRESTACION,
+  "2.6.4.1": CONSTANCIA_PRESTACION,
   "2.3.1.1": ENTREGABLE,
   "2.3.1.2": ENTREGABLE,
   "2.3.1.3": ENTREGABLE,

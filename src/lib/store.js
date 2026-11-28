@@ -33,7 +33,7 @@ import { tipoMovimientoDePaso } from "./pasosTabla.js";
 import { hoy, sumarDias, sumarHabiles, diasEntre, FERIADOS_2026 } from "./fechas.js";
 import { tienePermiso, veContrato, PERMISOS, ROLES } from "./permisos.js";
 import {
-  migrarV6aV7, fundirCatalogo, fusionarNovedadesCatalogo, aplicarPerfeccionamientoBases, aplicarCaminosLote1, unirRecepcion, ajustarLiquidacion, entregablesConConformidad,
+  migrarV6aV7, fundirCatalogo, fusionarNovedadesCatalogo, aplicarPerfeccionamientoBases, aplicarCaminosLote1, unirRecepcion, ajustarLiquidacion, entregablesConConformidad, agregarConstancia,
   aplicarPrimerPeriodoManual, renombrarNotaEventuales,
   actualizarPerfeccionamientoItems, copiarUsuariosDemo, copiarMatrizInicial, empresaVacia,
 } from "./migracion.js";
@@ -207,6 +207,7 @@ const normalizarDatos = (data) => {
   if (unirRecepcion(data.catalogo)) guardar = true;
   if (ajustarLiquidacion(data.catalogo)) guardar = true;
   if (entregablesConConformidad(data.catalogo)) guardar = true;
+  if (agregarConstancia(data.catalogo)) guardar = true;
   if (aplicarPrimerPeriodoManual(data.catalogo)) guardar = true;
   if (actualizarPerfeccionamientoItems(data)) guardar = true;
   if (renombrarNotaEventuales(data)) guardar = true;

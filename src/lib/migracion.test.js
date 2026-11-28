@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   migrarV6aV7, USUARIOS_DEMO, aplicarPerfeccionamientoBases, actualizarPerfeccionamientoItems,
   aplicarPrimerPeriodoManual, renombrarNotaEventuales,
-  aplicarCaminosLote1, unirRecepcion, ajustarLiquidacion, entregablesConConformidad,
+  aplicarCaminosLote1, unirRecepcion, ajustarLiquidacion, entregablesConConformidad, agregarConstancia,
 } from "./migracion.js";
 import { catalogoSemilla } from "./catalogo.js";
 import { MATRIZ_INICIAL, ROLES } from "./permisos.js";
@@ -372,5 +372,30 @@ describe("entregables con conformidad", () => {
     expect(diagnostico.pasos.at(-1).nombre).toBe("La entidad revisa y da la conformidad");
     expect(editado).toMatchObject({ docs: ["Mis estudios"], cumplimiento: "" });
     expect(entregablesConConformidad(cat)).toBe(false);
+  });
+});
+
+describe("constancia de prestación", () => {
+  it("se inserta una vez después de la liquidación con un código que la deja antes del archivo", () => {
+    const cat = catalogoSemilla();
+    const sinConstancia = (arbol, clave) => {
+      const seccion = arbol.etapas.flatMap((e) => e.secciones).find((s) => (s.hitos || []).some((h) => h.clave === clave));
+      seccion.hitos = seccion.hitos.filter((h) => h.clave !== clave);
+      return seccion;
+    };
+    const obra = sinConstancia(cat.obra, "1.5.7.1");
+    obra.hitos.forEach((h, i) => { h.codigo = `1.5.${i + 1}`; }); // sección renumerada por el editor
+    const consultoria = sinConstancia(cat.consultoria, "2.6.4.1");
+
+    expect(agregarConstancia(cat)).toBe(true);
+    expect(obra.hitos.map((h) => h.clave).slice(-3)).toEqual(["1.5.7", "1.5.7.1", "1.5.8"]);
+    expect(obra.hitos.find((h) => h.clave === "1.5.7.1")).toMatchObject({ codigo: "1.5.5.1", cumplimiento: "Constancia de prestación" });
+    const constancia = consultoria.hitos.find((h) => h.clave === "2.6.4.1");
+    expect(constancia.codigo).toBe("2.6.4.1");
+    expect(constancia.pasos.map((p) => p.responsable)).toEqual(["contratista", "entidad"]);
+
+    obra.hitos = obra.hitos.filter((h) => h.clave !== "1.5.7.1"); // el usuario la quita: no vuelve
+    expect(agregarConstancia(cat)).toBe(false);
+    expect(obra.hitos.some((h) => h.clave === "1.5.7.1")).toBe(false);
   });
 });
