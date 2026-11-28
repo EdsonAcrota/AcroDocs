@@ -7,6 +7,7 @@ import {
   catalogoSemilla, recorrerPlantillas, ubicarPlantillas, aplicarCambiosPlantilla,
   plantillaDesdeHitoPersonal, seccionPara, ambitoDe, AMBITOS, PERIODOS_A_MANO,
 } from "./catalogo.js";
+import { pasosSemillaDe, CLAVES_LOTE_CAMINOS_1 } from "./pasosSemilla.js";
 
 const demo = (x, rol, nombre, contratos = []) => ({
   id: `u-${x}`,
@@ -167,6 +168,40 @@ export const aplicarPerfeccionamientoBases = (catalogo) => {
     }
   }
   return cambio;
+};
+
+// Caminos de la norma, primer lote (2026-11-27). Se aplica una sola vez a un catálogo guardado y deja
+// la marca en `lotesCaminos`, así un camino que el usuario quite después no vuelve:
+// - las plantillas del lote que todavía no tienen pasos reciben su camino;
+// - la ampliación de plazo recibe el camino completo solo si conserva el anterior tal cual;
+// - la ampliación y el adicional reciben su documento final si no tenían uno y está en su lista.
+export const LOTE_CAMINOS_1 = "caminos-2026-11-27";
+const AMPLIACION_ANTERIOR = [
+  ["inicio_causal", "Asiento de inicio de la causal"],
+  ["fin_causal", "Asiento de fin de la causal"],
+  ["solicitud", "Presentar la solicitud de ampliación"],
+  ["informe_supervision", "Informe de la supervisión"],
+  ["pronunciamiento_entidad", "Pronunciamiento de la entidad"],
+];
+const DOCUMENTO_FINAL_EVENTUAL = { ampliacion: "Resolución de ampliación", adicional: "Resolución de aprobación" };
+
+export const aplicarCaminosLote1 = (catalogo) => {
+  if (!catalogo || typeof catalogo !== "object") return false;
+  const aplicados = Array.isArray(catalogo.lotesCaminos) ? catalogo.lotesCaminos : [];
+  if (aplicados.includes(LOTE_CAMINOS_1)) return false;
+  recorrerPlantillas(catalogo, ({ tipo, plantilla }) => {
+    const pasos = Array.isArray(plantilla.pasos) ? plantilla.pasos : [];
+    if (tipo === "eventual") {
+      const final = DOCUMENTO_FINAL_EVENTUAL[plantilla.clave];
+      if (final && !plantilla.cumplimiento && (plantilla.docs || []).includes(final)) plantilla.cumplimiento = final;
+      const comoAntes = JSON.stringify(pasos.map((p) => [p.clave, p.nombre])) === JSON.stringify(AMPLIACION_ANTERIOR);
+      if (plantilla.clave === "ampliacion" && comoAntes) plantilla.pasos = pasosSemillaDe("ampliacion");
+      return;
+    }
+    if (CLAVES_LOTE_CAMINOS_1.includes(plantilla.clave) && pasos.length === 0) plantilla.pasos = pasosSemillaDe(plantilla.clave);
+  });
+  catalogo.lotesCaminos = [...aplicados, LOTE_CAMINOS_1];
+  return true;
 };
 
 // La nota por defecto de los hitos eventuales decía "Trámite eventual"; "trámite" ya es

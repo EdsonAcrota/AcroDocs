@@ -1758,7 +1758,7 @@ describe("seguimiento por pasos", () => {
 
   it("el fin de causal fija la fecha límite en la de la solicitud; anularlo la recalcula y queda en el historial", () => {
     const item = ampliacion();
-    expect(item.pasos).toHaveLength(5);
+    expect(item.pasos).toHaveLength(8);
     const m = store.registrarMovimiento(item.id, { pasoClave: "fin_causal", tipo: "asiento", fecha: "2026-11-10" });
     expect(store.getItem(item.id).fecha_limite).toBe("2026-11-24");
     store.anularMovimiento(m.id, "Fecha mal anotada");
@@ -1772,7 +1772,8 @@ describe("seguimiento por pasos", () => {
       vi.setSystemTime(new Date("2026-09-20T12:00:00"));
       const item = ampliacion();
       store.updateItem(item.id, {
-        pasos: item.pasos.map((p) => (p.clave === "pronunciamiento_entidad" ? { ...p, plazoDias: 10 } : p)),
+        // Sin las opiniones internas de la entidad: la resolución sigue al informe de la supervisión.
+        pasos: item.pasos.filter((p) => !p.clave.startsWith("opinion_")).map((p) => (p.clave === "pronunciamiento_entidad" ? { ...p, plazoDias: 10 } : p)),
       });
       store.registrarMovimiento(item.id, { pasoClave: "fin_causal", tipo: "asiento", fecha: "2026-09-01" });
       store.registrarMovimiento(item.id, { pasoClave: "solicitud", tipo: "presentado", fecha: "2026-09-10" });
@@ -1844,7 +1845,7 @@ describe("alertas del Panel", () => {
 
     const ajena = store.addTareaEventual("t-001", "ampliacion");
     store.updateItem(ajena.id, {
-      pasos: ajena.pasos.map((p) => (p.clave === "pronunciamiento_entidad" ? { ...p, plazoDias: 10 } : p)),
+      pasos: ajena.pasos.filter((p) => !p.clave.startsWith("opinion_")).map((p) => (p.clave === "pronunciamiento_entidad" ? { ...p, plazoDias: 10 } : p)),
     });
     store.registrarMovimiento(ajena.id, { pasoClave: "fin_causal", tipo: "asiento", fecha: "2026-09-01" });
     store.registrarMovimiento(ajena.id, { pasoClave: "solicitud", tipo: "presentado", fecha: "2026-09-10" });

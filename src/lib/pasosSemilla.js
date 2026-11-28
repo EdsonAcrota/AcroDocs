@@ -30,13 +30,47 @@ const paso = (clave, nombre, responsable, tipoRegistro, opciones = {}) => ({
   nota: opciones.nota || "",
 });
 
+// Camino que describió Edson: reunidos los asientos, calendarios e informes, la solicitud va al
+// supervisor; él la deriva a la entidad, donde opinan la oficina de supervisión, infraestructura y
+// asesoría legal, y la gerencia emite la resolución. Con la resolución se cumple el hito.
 const AMPLIACION = [
   paso("inicio_causal", "Asiento de inicio de la causal", "contratista", "asiento"),
   paso("fin_causal", "Asiento de fin de la causal", "contratista", "asiento"),
   // 10 días hábiles desde el fin de la causal: dato del usuario.
   paso("solicitud", "Presentar la solicitud de ampliación", "contratista", "presentacion", { dias: 10, desde: "fin_causal", verificado: true }),
   paso("informe_supervision", "Informe de la supervisión", "supervision", "respuesta", { desde: "solicitud" }),
-  paso("pronunciamiento_entidad", "Pronunciamiento de la entidad", "entidad", "respuesta", { desde: "informe_supervision", alVencer: "silencio_positivo" }),
+  paso("opinion_supervision", "Opinión de la oficina de supervisión", "entidad", "respuesta", { area: "supervision_planta", desde: "informe_supervision" }),
+  paso("opinion_infraestructura", "Opinión de infraestructura", "entidad", "respuesta", { area: "opinion_infraestructura", desde: "opinion_supervision" }),
+  paso("opinion_legal", "Opinión de asesoría legal", "entidad", "respuesta", { area: "asesoria_legal", desde: "opinion_infraestructura" }),
+  paso("pronunciamiento_entidad", "Resolución de la gerencia", "entidad", "respuesta", { area: "gerencia_municipal", desde: "opinion_legal", alVencer: "silencio_positivo" }),
+];
+
+// Perfeccionamiento del contrato (obra y consultoría): el contratista presenta los requisitos; la
+// entidad los revisa y puede observarlos o citar a firma; con el contrato firmado se cumple el hito.
+// El primer paso vence en la fecha límite del hito (8 días hábiles desde el consentimiento).
+const PERFECCIONAMIENTO = [
+  paso("presentacion", "Presentar los requisitos a la entidad", "contratista", "presentacion"),
+  paso("revision_entidad", "La entidad revisa los requisitos", "entidad", "respuesta", { desde: "presentacion" }),
+  paso("firma", "Firmar el contrato", "contratista", "otro", {
+    desde: "revision_entidad",
+    nota: "Cuando la entidad cite a firma, regístralo con «Nos citaron».",
+  }),
+];
+
+const PROGRAMA_EJECUCION = [
+  paso("presentacion", "Presentar el programa al supervisor", "contratista", "presentacion"),
+  paso("revision_supervision", "El supervisor revisa y aprueba", "supervision", "respuesta", { desde: "presentacion" }),
+];
+
+const LIQUIDACION = [
+  paso("presentacion", "Presentar la liquidación a la entidad", "contratista", "presentacion"),
+  paso("pronunciamiento_entidad", "La entidad se pronuncia", "entidad", "respuesta", { desde: "presentacion" }),
+];
+
+// Entregables de una consultoría: se presentan y la entidad los revisa (puede observarlos).
+const ENTREGABLE = [
+  paso("presentacion", "Presentar el entregable", "contratista", "presentacion"),
+  paso("revision_entidad", "La entidad revisa el entregable", "entidad", "respuesta", { desde: "presentacion" }),
 ];
 
 const ADICIONAL = [
@@ -103,7 +137,20 @@ export const PASOS_SEMILLA = {
   "2.3.2": VALORIZACION,
   "1.3.3": INFORME_MENSUAL,
   "2.3.3": INFORME_MENSUAL,
+  "1.1.1": PERFECCIONAMIENTO,
+  "2.1.1": PERFECCIONAMIENTO,
+  "1.2.3": PROGRAMA_EJECUCION,
+  "1.5.7": LIQUIDACION,
+  "2.6.4": LIQUIDACION,
+  "2.3.1.1": ENTREGABLE,
+  "2.3.1.2": ENTREGABLE,
+  "2.3.1.3": ENTREGABLE,
+  "2.4.1": ENTREGABLE,
 };
+
+// Plantillas que reciben su camino en el primer lote (2026-11-27). Los catálogos ya guardados lo
+// reciben una sola vez y solo donde la plantilla todavía no tiene pasos (ver migracion.js).
+export const CLAVES_LOTE_CAMINOS_1 = ["1.1.1", "2.1.1", "1.2.3", "1.5.7", "2.6.4", "2.3.1.1", "2.3.1.2", "2.3.1.3", "2.4.1"];
 
 // Copia profunda de los pasos semilla de una plantilla, o [] si no tiene.
 export const pasosSemillaDe = (clave) => JSON.parse(JSON.stringify(PASOS_SEMILLA[clave] || []));

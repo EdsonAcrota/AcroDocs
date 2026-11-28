@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   migrarV6aV7, USUARIOS_DEMO, aplicarPerfeccionamientoBases, actualizarPerfeccionamientoItems,
   aplicarPrimerPeriodoManual, renombrarNotaEventuales,
+  aplicarCaminosLote1,
 } from "./migracion.js";
 import { catalogoSemilla } from "./catalogo.js";
 import { MATRIZ_INICIAL, ROLES } from "./permisos.js";
@@ -150,7 +151,7 @@ describe("migrarV6aV7: catálogo almacenado", () => {
     expect(v7.plantillasDocs).toBeUndefined();
     expect(v7.catalogoHitos).toBeUndefined();
     const { hito } = hitoPorClave(v7.catalogo.obra, "1.1.1");
-    expect(hito).toMatchObject({ docs: ["Contrato firmado"], cumplimiento: "Contrato firmado", verificado: true, pasos: [] });
+    expect(hito).toMatchObject({ docs: ["Contrato firmado"], cumplimiento: "Contrato firmado", verificado: true });
     expect(hitoPorClave(v7.catalogo.obra, "1.1.2").hito).toMatchObject({
       nombre: "Garantía editada", plazoDias: 7, plazoHabiles: true, nota: "N", docs: ["Carta"],
     });
@@ -276,5 +277,35 @@ describe("perfeccionamiento según bases integradas", () => {
     });
     expect(data.items[0].docsRequeridos).toContain("CCLC del ejecutor de obra (RNP)");
     expect(data.items[0].documentos).toEqual([{ archivoId: "a1" }]);
+  });
+});
+
+describe("caminos de la norma, primer lote", () => {
+  it("se aplica una sola vez, solo a plantillas sin pasos, y respeta lo que el usuario editó", () => {
+    const cat = catalogoSemilla();
+    const { hito: perfeccionamiento } = hitoPorClave(cat.obra, "1.1.1");
+    perfeccionamiento.pasos = []; // un catálogo guardado antes del lote
+    const { hito: programa } = hitoPorClave(cat.obra, "1.2.3");
+    programa.pasos = [{ clave: "propio", nombre: "Paso que puso el usuario" }];
+    const ampliacion = cat.eventuales.obra.find((e) => e.clave === "ampliacion");
+    ampliacion.cumplimiento = "";
+    ampliacion.pasos = [
+      ["inicio_causal", "Asiento de inicio de la causal"], ["fin_causal", "Asiento de fin de la causal"],
+      ["solicitud", "Presentar la solicitud de ampliación"], ["informe_supervision", "Informe de la supervisión"],
+      ["pronunciamiento_entidad", "Pronunciamiento de la entidad"],
+    ].map(([clave, nombre]) => ({ clave, nombre }));
+    const editada = cat.eventuales.consultoria.find((e) => e.clave === "ampliacion");
+    editada.pasos = [{ clave: "propio", nombre: "Camino editado" }];
+
+    expect(aplicarCaminosLote1(cat)).toBe(true);
+    expect(perfeccionamiento.pasos.map((p) => p.clave)).toEqual(["presentacion", "revision_entidad", "firma"]);
+    expect(programa.pasos.map((p) => p.clave)).toEqual(["propio"]);
+    expect(ampliacion.pasos.map((p) => p.clave)).toContain("opinion_legal");
+    expect(ampliacion.cumplimiento).toBe("Resolución de ampliación");
+    expect(editada.pasos.map((p) => p.clave)).toEqual(["propio"]);
+
+    perfeccionamiento.pasos = []; // el usuario quita el camino después: no vuelve
+    expect(aplicarCaminosLote1(cat)).toBe(false);
+    expect(perfeccionamiento.pasos).toEqual([]);
   });
 });

@@ -141,7 +141,9 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
 
         {filas.map((f) => {
           const esActual = f.puedeRegistrar || f.puedeLevantar;
-          const estado = ESTADO_FILA[f.marca] || "pendiente";
+          // Un hito completado sin registrar todos sus pasos: los que faltan quedan «sin registro».
+          const sinRegistro = f.marca === "sin_respuesta" || (completado && !f.hecho);
+          const estado = completado && !f.hecho ? "saltado" : ESTADO_FILA[f.marca] || "pendiente";
           const contenido = (
             <>
               <div className="camino-titulo">
@@ -151,9 +153,9 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
               <div className="camino-meta">
                 {f.quien}
                 {f.hecho ? ` · ${fecha(f.hecho)}` : f.desde ? ` · desde: ${f.desde}` : ""}
-                {f.marca === "sin_respuesta" ? " · sin respuesta registrada" : ""}
+                {sinRegistro ? " · sin registro" : ""}
               </div>
-              {!f.hecho && (f.plazo !== "—" || f.vence) && (
+              {!f.hecho && !completado && (f.plazo !== "—" || f.vence) && (
                 <div className="camino-meta">
                   {f.plazo !== "—" && f.plazo !== "por verificar" && <>Plazo: {f.plazo} {f.dia}</>}
                   {f.porVerificar && <> <span className="badge ambar">plazo por verificar</span></>}

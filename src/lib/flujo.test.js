@@ -1,11 +1,21 @@
 import { describe, it, expect } from "vitest";
 import { calcularFlujo, instanciarPasos } from "./flujo.js";
-import { PASOS_SEMILLA } from "./pasosSemilla.js";
 
 const OPC = { feriados: [], hoy: "2026-11-17" };
+// Camino fijo de cinco pasos para probar el motor, independiente de las semillas del catálogo.
+const p = (clave, responsable, tipoRegistro, extra = {}) => ({
+  clave, nombre: clave, responsable, tipoRegistro, plazoDias: 0, habiles: true, desde: null, alVencer: "aviso", verificado: false, ...extra,
+});
+const PASOS_PRUEBA = [
+  p("inicio_causal", "contratista", "asiento"),
+  p("fin_causal", "contratista", "asiento"),
+  p("solicitud", "contratista", "presentacion", { plazoDias: 10, desde: "fin_causal", verificado: true }),
+  p("informe_supervision", "supervision", "respuesta", { desde: "solicitud" }),
+  p("pronunciamiento_entidad", "entidad", "respuesta", { desde: "informe_supervision", alVencer: "silencio_positivo" }),
+];
 const ampliacion = (cambios = {}) => {
   // Plazos de la supervisión (5) y de la entidad (10), definidos para probar el encadenamiento.
-  const pasos = instanciarPasos(PASOS_SEMILLA.ampliacion, "").map((p) => {
+  const pasos = instanciarPasos(PASOS_PRUEBA, "").map((p) => {
     if (p.clave === "informe_supervision") return { ...p, plazoDias: 5 };
     if (p.clave === "pronunciamiento_entidad") return { ...p, plazoDias: 10 };
     return p;
@@ -47,7 +57,7 @@ describe("calcularFlujo", () => {
     expect(paso(vencido, "pronunciamiento_entidad").fechaLimite).toBe("2026-09-29");
     expect(vencido.silencioVencido).toBe(true);
 
-    const sinPlazo = calcularFlujo({ pasos: instanciarPasos(PASOS_SEMILLA.ampliacion, "") }, movs, OPC);
+    const sinPlazo = calcularFlujo({ pasos: instanciarPasos(PASOS_PRUEBA, "") }, movs, OPC);
     expect(sinPlazo.fechaLimite).toBe("");
     expect(sinPlazo.silencioVencido).toBe(false);
   });

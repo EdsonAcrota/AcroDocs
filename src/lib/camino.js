@@ -91,10 +91,12 @@ export const ahoraDelHito = (item, flujo, hoy) => {
 export const resumenCamino = (item, flujo) => {
   const { cumplidos, total } = avanceRequisitos(item);
   const docs = total === 0 || cumplidos >= total ? "hecho" : "falta";
-  const pasos = (flujo?.pasos || []).map((p) => (
-    p.estado === "cumplido" ? "hecho" : p.estado === "actual" ? "actual" : p.estado === "sin_respuesta" ? "saltado" : "pendiente"
-  ));
   const completado = item.estado === "Completado";
+  const pasos = (flujo?.pasos || []).map((p) => {
+    if (p.estado === "cumplido") return "hecho";
+    if (completado || p.estado === "sin_respuesta") return "saltado";
+    return p.estado === "actual" ? "actual" : "pendiente";
+  });
   const segmentos = [docs, ...pasos, completado ? "hecho" : "pendiente"];
   const paso = pasoActual(flujo);
   let ahora;
@@ -103,7 +105,7 @@ export const resumenCamino = (item, flujo) => {
   else if (paso) ahora = minuscula(paso.nombre);
   else if (docs === "falta") ahora = "reunir los documentos";
   else ahora = `subir ${nombreDocumentoFinal(item)}`;
-  const faltan = (flujo?.pasos || []).filter((p) => p.estado === "pendiente").map((p) => minuscula(p.nombre));
+  const faltan = completado ? [] : (flujo?.pasos || []).filter((p) => p.estado === "pendiente").map((p) => minuscula(p.nombre));
   if (!completado) faltan.push(`subir ${nombreDocumentoFinal(item)}`);
   return { segmentos, hechos: segmentos.filter((s) => s === "hecho").length, total: segmentos.length, ahora, faltan };
 };

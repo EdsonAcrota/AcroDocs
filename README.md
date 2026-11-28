@@ -142,6 +142,8 @@ Un **hito** es una meta del contrato que se cumple con un **documento final** (e
 
 Los hitos que ya existían no reciben pasos solos: en su ficha aparece **“Activar seguimiento por pasos”** cuando el catálogo define pasos para ellos.
 
+**Caminos de la norma, primer lote (2026-11-27):** perfeccionamiento de contrato (obra y consultoría), programa de ejecución de obra, liquidación (obra y consultoría) y entregables de consultoría; la ampliación de plazo pasa por el supervisor y las oficinas de la entidad (supervisión, infraestructura, asesoría legal) hasta la resolución de la gerencia. Los plazos de la supervisión y de la entidad quedan **por verificar**. Un catálogo ya guardado los recibe una sola vez y solo donde la plantilla no tenía pasos; lo que se haya editado se respeta.
+
 ### Alertas del Panel
 
 Se calculan al abrir el Panel, solo para los roles con el permiso de alertas y solo sobre los contratos que el usuario ve:

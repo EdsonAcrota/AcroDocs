@@ -3869,7 +3869,7 @@
         "Resolución de ampliación",
         "Publicación en PLADICOP"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de ampliación",
       "plazoDias": 10,
       "plazoBase": "manual",
       "plazoHabiles": true,
@@ -4732,7 +4732,7 @@
         "Memoria de sustento",
         "Resolución de aprobación"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Resolución de aprobación",
       "plazoDias": 0,
       "plazoBase": "manual",
       "plazoHabiles": true,
