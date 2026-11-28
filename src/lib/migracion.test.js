@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   migrarV6aV7, USUARIOS_DEMO, aplicarPerfeccionamientoBases, actualizarPerfeccionamientoItems,
   aplicarPrimerPeriodoManual, renombrarNotaEventuales,
-  aplicarCaminosLote1,
+  aplicarCaminosLote1, unirRecepcion,
 } from "./migracion.js";
 import { catalogoSemilla } from "./catalogo.js";
 import { MATRIZ_INICIAL, ROLES } from "./permisos.js";
@@ -307,5 +307,34 @@ describe("caminos de la norma, primer lote", () => {
     perfeccionamiento.pasos = []; // el usuario quita el camino después: no vuelve
     expect(aplicarCaminosLote1(cat)).toBe(false);
     expect(perfeccionamiento.pasos).toEqual([]);
+  });
+});
+
+describe("recepción en un solo hito", () => {
+  // Un catálogo guardado antes del cambio: los tres hitos de recepción como venían.
+  const conRecepcionAnterior = () => {
+    const cat = catalogoSemilla();
+    const seccion = cat.obra.etapas.flatMap((e) => e.secciones).find((s) => s.codigo === "1.5");
+    const base = seccion.hitos.find((h) => h.clave === "1.5.1");
+    Object.assign(base, { nombre: "Solicitud de recepción de obra", docs: ["Solicitud de recepción", "Informe final del residente", "Cargo de presentación"], cumplimiento: "", pasos: [] });
+    seccion.hitos.splice(1, 0,
+      { ...base, id: "h2", clave: "1.5.2", codigo: "1.5.2", nombre: "Informe de supervisión para recepción", docs: ["Informe de supervisión", "Protocolos de pruebas"] },
+      { ...base, id: "h3", clave: "1.5.3", codigo: "1.5.3", nombre: "Acta de recepción de obra", docs: ["Acta de recepción", "Observaciones levantadas"] });
+    return { cat, seccion };
+  };
+
+  it("une los tres hitos de recepción si siguen como venían; si uno fue editado no toca nada", () => {
+    const { cat, seccion } = conRecepcionAnterior();
+    expect(unirRecepcion(cat)).toBe(true);
+    const recepcion = seccion.hitos.filter((h) => ["1.5.1", "1.5.2", "1.5.3"].includes(h.clave));
+    expect(recepcion).toHaveLength(1);
+    expect(recepcion[0]).toMatchObject({ nombre: "Recepción de obra", cumplimiento: "Acta de recepción" });
+    expect(recepcion[0].pasos.at(-1).clave).toBe("acta");
+    expect(unirRecepcion(cat)).toBe(false);
+
+    const otro = conRecepcionAnterior();
+    otro.seccion.hitos.find((h) => h.clave === "1.5.2").nombre = "Informe editado por el usuario";
+    unirRecepcion(otro.cat);
+    expect(otro.seccion.hitos.filter((h) => ["1.5.1", "1.5.2", "1.5.3"].includes(h.clave))).toHaveLength(3);
   });
 });

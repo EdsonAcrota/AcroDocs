@@ -144,6 +144,8 @@ Los hitos que ya existían no reciben pasos solos: en su ficha aparece **“Acti
 
 **Caminos de la norma, primer lote (2026-11-27):** perfeccionamiento de contrato (obra y consultoría), programa de ejecución de obra, liquidación (obra y consultoría) y entregables de consultoría; la ampliación de plazo pasa por el supervisor y las oficinas de la entidad (supervisión, infraestructura, asesoría legal) hasta la resolución de la gerencia. Los plazos de la supervisión y de la entidad quedan **por verificar**. Un catálogo ya guardado los recibe una sola vez y solo donde la plantilla no tenía pasos; lo que se haya editado se respeta.
 
+**Recepción en un solo hito:** «Recepción de obra» (1.5.1) reemplaza a la solicitud, el informe de supervisión y el acta de recepción: anotar la culminación → el supervisor verifica e informa → la entidad designa el comité → el comité verifica (si observa, se subsana y vuelve a verificar) → firmar el acta, que es su documento final. En consultoría, «Recepción del servicio» (2.6.1): solicitar la recepción → conformidad del área usuaria → firmar el acta. Un catálogo guardado los une solo si los tres hitos siguen como venían; los contratos ya creados no cambian.
+
 ### Alertas del Panel
 
 Se calculan al abrir el Panel, solo para los roles con el permiso de alertas y solo sobre los contratos que el usuario ve:

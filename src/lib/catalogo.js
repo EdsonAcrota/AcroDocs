@@ -169,9 +169,8 @@ const OBRA = {
       nombre: "Recepción y liquidación",
       secciones: [
         S("1.5", "Recepción y liquidación", [
-          T("1.5.1", "Solicitud de recepción de obra", ["Solicitud de recepción", "Informe final del residente", "Cargo de presentación"], { dias: 0 }),
-          T("1.5.2", "Informe de supervisión para recepción", ["Informe de supervisión", "Protocolos de pruebas"], { dias: 0 }),
-          T("1.5.3", "Acta de recepción de obra", ["Acta de recepción", "Observaciones levantadas"], { dias: 0 }),
+          // La recepción es un solo hito: su camino va de la culminación al acta (ver pasosSemilla.js).
+          T("1.5.1", "Recepción de obra", ["Solicitud de recepción", "Informe final del residente", "Informe de supervisión", "Protocolos de pruebas", "Acta de recepción"], { dias: 0, cumplimiento: "Acta de recepción" }),
           T("1.5.4", "Planos as-built", ["Planos as-built", "Memoria de replanteo"], { dias: 0 }),
           T("1.5.5", "Manual de operación y mantenimiento", ["Manual de operación", "Manual de mantenimiento"], { dias: 0 }),
           T("1.5.6", "Certificados de equipos instalados", ["Certificados de equipos", "Garantías de equipos"], { dias: 0 }),
@@ -274,9 +273,7 @@ const CONSULTORIA = {
       nombre: "Recepción y liquidación",
       secciones: [
         S("2.6", "Recepción y liquidación", [
-          T("2.6.1", "Solicitud de recepción del servicio", ["Solicitud de recepción", "Informe final", "Cargo de presentación"], { dias: 0 }),
-          T("2.6.2", "Informe de conformidad del área usuaria", ["Informe de conformidad", "Aprobación del área usuaria"], { dias: 0 }),
-          T("2.6.3", "Acta de recepción del servicio", ["Acta de recepción", "Observaciones levantadas"], { dias: 0 }),
+          T("2.6.1", "Recepción del servicio", ["Solicitud de recepción", "Informe final", "Informe de conformidad", "Acta de recepción"], { dias: 0, cumplimiento: "Acta de recepción" }),
           T("2.6.4", "Liquidación del contrato de consultoría", ["Liquidación del contrato", "Informe de liquidación", "Aprobación de la liquidación"], { dias: 0 }),
           T("2.6.5", "Archivo del expediente", ["Índice de expediente", "Acta de cierre", "Constancia de archivo"], { dias: 0 }),
         ]),

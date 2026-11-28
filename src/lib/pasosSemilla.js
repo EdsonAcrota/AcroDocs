@@ -67,6 +67,22 @@ const LIQUIDACION = [
   paso("pronunciamiento_entidad", "La entidad se pronuncia", "entidad", "respuesta", { desde: "presentacion" }),
 ];
 
+// Recepción de obra: un solo hito. Si el comité encuentra observaciones, se registran como
+// «Observado» en su paso; al subsanar, el comité vuelve a verificar.
+const RECEPCION_OBRA = [
+  paso("culminacion", "Anotar en el cuaderno la culminación de la obra", "contratista", "asiento"),
+  paso("verificacion_supervision", "El supervisor verifica e informa a la entidad", "supervision", "respuesta", { desde: "culminacion" }),
+  paso("designacion_comite", "La entidad designa el comité de recepción", "entidad", "respuesta", { desde: "verificacion_supervision" }),
+  paso("verificacion_comite", "El comité verifica la obra", "entidad", "respuesta", { desde: "designacion_comite" }),
+  paso("acta", "Firmar el acta de recepción", "contratista", "otro", { desde: "verificacion_comite" }),
+];
+
+const RECEPCION_SERVICIO = [
+  paso("solicitud", "Solicitar la recepción del servicio", "contratista", "presentacion"),
+  paso("conformidad", "El área usuaria da su conformidad", "entidad", "respuesta", { desde: "solicitud" }),
+  paso("acta", "Firmar el acta de recepción", "contratista", "otro", { desde: "conformidad" }),
+];
+
 // Entregables de una consultoría: se presentan y la entidad los revisa (puede observarlos).
 const ENTREGABLE = [
   paso("presentacion", "Presentar el entregable", "contratista", "presentacion"),
@@ -146,6 +162,8 @@ export const PASOS_SEMILLA = {
   "2.3.1.2": ENTREGABLE,
   "2.3.1.3": ENTREGABLE,
   "2.4.1": ENTREGABLE,
+  "1.5.1": RECEPCION_OBRA,
+  "2.6.1": RECEPCION_SERVICIO,
 };
 
 // Plantillas que reciben su camino en el primer lote (2026-11-27). Los catálogos ya guardados lo

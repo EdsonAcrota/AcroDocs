@@ -204,6 +204,57 @@ export const aplicarCaminosLote1 = (catalogo) => {
   return true;
 };
 
+// La recepción pasa a ser un solo hito con su camino (2026-11-27). En un catálogo guardado se unen
+// los tres hitos de recepción de cada ámbito solo si siguen como venían (nombre y documentos): el
+// primero recibe el nombre, los documentos, el documento final y el camino; los otros dos se quitan.
+// Si alguno fue editado, ese ámbito se deja como está. Los contratos ya creados no cambian.
+export const LOTE_RECEPCION = "recepcion-2026-11-27";
+const RECEPCION_ANTERIOR = {
+  obra: [
+    ["1.5.1", "Solicitud de recepción de obra", ["Solicitud de recepción", "Informe final del residente", "Cargo de presentación"]],
+    ["1.5.2", "Informe de supervisión para recepción", ["Informe de supervisión", "Protocolos de pruebas"]],
+    ["1.5.3", "Acta de recepción de obra", ["Acta de recepción", "Observaciones levantadas"]],
+  ],
+  consultoria: [
+    ["2.6.1", "Solicitud de recepción del servicio", ["Solicitud de recepción", "Informe final", "Cargo de presentación"]],
+    ["2.6.2", "Informe de conformidad del área usuaria", ["Informe de conformidad", "Aprobación del área usuaria"]],
+    ["2.6.3", "Acta de recepción del servicio", ["Acta de recepción", "Observaciones levantadas"]],
+  ],
+};
+
+export const unirRecepcion = (catalogo) => {
+  if (!catalogo || typeof catalogo !== "object") return false;
+  const aplicados = Array.isArray(catalogo.lotesCaminos) ? catalogo.lotesCaminos : [];
+  if (aplicados.includes(LOTE_RECEPCION)) return false;
+  const semilla = catalogoSemilla();
+  for (const [ambito, anteriores] of Object.entries(RECEPCION_ANTERIOR)) {
+    const secciones = (catalogo[ambito]?.etapas || []).flatMap((e) => e.secciones || []).filter((s) => !s.recurrente);
+    const ubicar = (clave) => {
+      for (const seccion of secciones) {
+        const hito = (seccion.hitos || []).find((h) => h.clave === clave);
+        if (hito) return { seccion, hito };
+      }
+      return null;
+    };
+    const encontrados = anteriores.map(([clave]) => ubicar(clave));
+    const comoAntes = encontrados.every((u, i) => u
+      && u.hito.nombre === anteriores[i][1]
+      && JSON.stringify(u.hito.docs) === JSON.stringify(anteriores[i][2])
+      && !(u.hito.pasos || []).length);
+    if (!comoAntes) continue;
+    let nuevo = null;
+    recorrerPlantillas(semilla, (u) => { if (u.tipo === "hito" && u.ambito === ambito && u.plantilla.clave === anteriores[0][0]) nuevo = u.plantilla; });
+    if (!nuevo) continue;
+    const [primero, ...resto] = encontrados;
+    Object.assign(primero.hito, {
+      nombre: nuevo.nombre, docs: [...nuevo.docs], cumplimiento: nuevo.cumplimiento, pasos: pasosSemillaDe(nuevo.clave),
+    });
+    for (const { seccion, hito } of resto) seccion.hitos = seccion.hitos.filter((h) => h !== hito);
+  }
+  catalogo.lotesCaminos = [...aplicados, LOTE_RECEPCION];
+  return true;
+};
+
 // La nota por defecto de los hitos eventuales decía "Trámite eventual"; "trámite" ya es
 // otra cosa en la app. Se cambia solo si sigue siendo el texto original, tanto en el
 // catálogo como en los hitos ya creados en los contratos.
