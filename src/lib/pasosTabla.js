@@ -35,8 +35,9 @@ export const validarRegistro = ({ numero, archivo, fecha }, hoy) => {
 // Guarda un registro: sube el archivo (si hay) y crea el movimiento. Si el movimiento falla se
 // borra el archivo recién subido para no dejarlo huérfano; si el archivo falla no se registra nada.
 // `deps` recibe guardarArchivo, eliminarArchivo y registrarMovimiento (de archivos.js y store.js).
+// `extra` lleva campos propios del tipo (por ejemplo fechaCita y horaCita de una citación).
 export const guardarRegistroMinimo = async (datos, deps) => {
-  const { itemId, tramiteId, pasoClave, tipo, fecha, numero, archivo } = datos;
+  const { itemId, tramiteId, pasoClave, tipo, fecha, numero, archivo, extra = {} } = datos;
   const subido = archivo
     ? await deps.guardarArchivo(archivo, { tramiteId, tareaId: itemId, tipoDoc: "Movimiento", nombre: archivo.name, permiso: "registrar" })
     : null;
@@ -48,9 +49,24 @@ export const guardarRegistroMinimo = async (datos, deps) => {
       numeroDocumento: String(numero ?? "").trim(),
       archivoId: subido?.archivoId,
       archivoNombre: subido?.nombre,
+      ...extra,
     });
   } catch (error) {
     if (subido) await deps.eliminarArchivo(subido.archivoId).catch(() => {});
+    throw error;
+  }
+};
+
+// Sube el documento final y cierra el hito. Si el cierre falla, borra el archivo recién subido.
+// `deps` recibe guardarArchivo, eliminarArchivo y cerrarConDocumentoFinal.
+export const guardarDocumentoFinal = async ({ item, archivo, numero, fecha }, deps) => {
+  if (!archivo) throw new Error("Sube el documento final.");
+  const tipoDoc = item.docCumplimiento || "Documento final";
+  const meta = await deps.guardarArchivo(archivo, { tramiteId: item.tramite_id, tareaId: item.id, tipoDoc, nombre: archivo.name, permiso: "subir" });
+  try {
+    return deps.cerrarConDocumentoFinal(item.id, meta, { numero: String(numero ?? "").trim(), fecha });
+  } catch (error) {
+    await deps.eliminarArchivo(meta.archivoId).catch(() => {});
     throw error;
   }
 };
@@ -65,7 +81,7 @@ const quienDePaso = (paso) => {
 };
 
 // Cuánto falta para una fecha límite: texto y nivel ("vencido", "pronto" con 5 días o menos, o "").
-const vencimiento = (fecha, hoy) => {
+export const vencimiento = (fecha, hoy) => {
   if (!fecha) return { vence: "", venceTexto: "", nivelVence: "" };
   const dias = diasEntre(hoy, fecha);
   const venceTexto = dias < 0 ? `venció hace ${Math.abs(dias)} día(s)` : dias === 0 ? "hoy" : `en ${dias} día(s)`;
@@ -122,6 +138,7 @@ export const filasDePasos = (flujo, movimientos = [], hoy, plazoLevantamiento = 
       registro: registroDe(movimiento),
       archivo: movimiento?.archivoId ? { id: movimiento.archivoId, nombre: movimiento.archivoNombre || "Archivo" } : null,
       movimientoId: movimiento?.id || "",
+      citacion: paso.citacion || null,
       anulados: movimientos.filter((m) => m.pasoClave === paso.clave && m.anulado),
       // Observaciones y levantamientos vigentes de este paso, en orden de fecha: no cumplen el paso,
       // pero su N.º de registro y su adjunto no deben perderse de vista.

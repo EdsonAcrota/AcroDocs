@@ -75,6 +75,18 @@ describe("calcularFlujo", () => {
     expect(levantado.ciclo).toBe(1);
   });
 
+  it("una citación no cumple el paso y su fecha pasa a ser el vencimiento; registrar el último paso cierra aunque haya una observación abierta", () => {
+    const base = [mov("fin_causal", "2026-11-10", "asiento"), mov("solicitud", "2026-11-24")];
+    const citado = calcularFlujo(ampliacion(), [...base, mov("informe_supervision", "2026-11-25", "citado", { fechaCita: "2026-12-02" })], OPC);
+    expect(citado.actual).toBe(3);
+    expect(citado.fechaLimite).toBe("2026-12-02");
+    expect(paso(citado, "informe_supervision").citacion.fechaCita).toBe("2026-12-02");
+
+    const cerrado = calcularFlujo(ampliacion(), [...base, mov("informe_supervision", "2026-11-26", "observado"), mov("pronunciamiento_entidad", "2026-12-10", "pronunciamiento")], OPC);
+    expect(cerrado.estado).toBe("Completado");
+    expect(cerrado.observado).toBe(false);
+  });
+
   it("anular el movimiento que cerró un paso lo reabre", () => {
     const movs = [mov("fin_causal", "2026-11-10", "asiento"), mov("solicitud", "2026-11-24")];
     expect(calcularFlujo(ampliacion(), movs, OPC).actual).toBe(3);

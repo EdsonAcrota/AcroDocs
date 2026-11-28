@@ -29,6 +29,7 @@ import { faltantes } from "./requisitos.js";
 import { MODO_NUBE } from "./supabase.js";
 import * as nube from "./nube.js";
 import { calcularFlujo, instanciarPasos } from "./flujo.js";
+import { tipoMovimientoDePaso } from "./pasosTabla.js";
 import { hoy, sumarDias, sumarHabiles, diasEntre, FERIADOS_2026 } from "./fechas.js";
 import { tienePermiso, veContrato, PERMISOS, ROLES } from "./permisos.js";
 import {
@@ -1912,7 +1913,7 @@ export const hoyISO = hoy;
 // documento. El motor (flujo.js) calcula el paso actual, los plazos y el estado, y
 // aquí se guardan en el hito (`estado`, `fecha_limite`) para que el Panel y los
 // listados sigan funcionando igual.
-export const TIPOS_MOVIMIENTO = ["asiento", "presentado", "observado", "levantado", "conformidad", "pronunciamiento", "notificado", "archivado", "otro"];
+export const TIPOS_MOVIMIENTO = ["asiento", "presentado", "observado", "levantado", "conformidad", "pronunciamiento", "notificado", "archivado", "citado", "otro"];
 
 const flujoItemEn = (data, item) =>
   (item?.pasos?.length
@@ -1966,6 +1967,7 @@ export const crearMovimientoEn = (data, item, datos) => {
   if (!item.pasos.some((p) => p.clave === datos.pasoClave)) throw new Error("El paso no existe en este hito.");
   if (!TIPOS_MOVIMIENTO.includes(datos.tipo)) throw new Error("El tipo de movimiento no es válido.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(datos.fecha || ""))) throw new Error("Indica la fecha del movimiento.");
+  if (datos.tipo === "citado" && !/^\d{4}-\d{2}-\d{2}$/.test(String(datos.fechaCita || ""))) throw new Error("Indica la fecha de la cita.");
   const usuario = usuarioActual(data);
   if (!Array.isArray(data.movimientos)) data.movimientos = [];
   const observaciones = data.movimientos.filter((m) => m.itemId === item.id && !m.anulado && m.tipo === "observado").length;
@@ -1984,6 +1986,7 @@ export const crearMovimientoEn = (data, item, datos) => {
     archivoId: datos.archivoId || null,
     archivoNombre: datos.archivoNombre || "",
     nota: String(datos.nota || "").trim(),
+    ...(datos.tipo === "citado" ? { fechaCita: datos.fechaCita, horaCita: String(datos.horaCita || "") } : {}),
     usuario: usuario?.nombre || "Sistema",
     usuarioId: usuario?.id || null,
     registrado: new Date().toISOString(),
@@ -1998,6 +2001,45 @@ export const registrarMovimiento = (itemId, datos = {}) => {
   const movimiento = crearMovimientoEn(data, itemEn(data, itemId), datos);
   write(data);
   return clonar(movimiento);
+};
+
+// Sube el documento final del hito (resolución, contrato firmado…) y lo da por Completado. Queda como
+// documento del hito con el tipo del «documento que completa el hito». Con pasos, además se registra
+// como movimiento del último paso y el flujo termina; sin pasos, el hito pasa a Completado.
+export const cerrarConDocumentoFinal = (itemId, meta = {}, datos = {}) => {
+  const data = read();
+  const item = itemEn(data, itemId);
+  exigirEn(data, "subir", item.tramite_id);
+  exigirEn(data, item.pasos?.length ? "registrar" : "estado", item.tramite_id);
+  if (item.estado === "Completado") throw new Error("Este hito ya está completado.");
+  if (!meta.archivoId) throw new Error("Sube el documento final.");
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(datos.fecha || "")) ? datos.fecha : hoy();
+  const tipoDoc = item.docCumplimiento || "Documento final";
+  const doc = { ...meta, id: meta.id || uid(), tipoDoc };
+  if (item.pasos?.length) {
+    const ultimo = item.pasos[item.pasos.length - 1];
+    crearMovimientoEn(data, item, {
+      pasoClave: ultimo.clave,
+      tipo: tipoMovimientoDePaso(ultimo),
+      fecha,
+      numeroDocumento: datos.numero,
+      nota: `Documento final: ${doc.nombre || tipoDoc}`,
+    });
+  } else {
+    item.estado = "Completado";
+    item.fecha = item.fecha || fecha;
+    archivarTramitesDe(data, item);
+  }
+  item.documentos = [...(item.documentos || []), doc];
+  anotarHistorial(data, {
+    accion: "editar",
+    objeto: "hito",
+    objetoId: item.id,
+    tramiteId: item.tramite_id,
+    detalle: `${item.codigo} — ${item.nombre}: se subió el documento final (${doc.nombre || tipoDoc}) y el hito quedó Completado.`,
+  });
+  write(data);
+  return clonar(item);
 };
 
 // Marca el movimiento como anulado (nunca se borra), recalcula el hito y deja el

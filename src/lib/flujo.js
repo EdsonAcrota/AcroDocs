@@ -5,6 +5,10 @@
 import { sumarDias, sumarHabiles } from "./fechas.js";
 
 const TIPOS_OBSERVACION = ["observado", "levantado"];
+// Movimientos que informan pero no cumplen el paso: una citación (para firmar o para una reunión).
+// La fecha de la cita pasa a ser el vencimiento del paso.
+const TIPOS_INFORMATIVOS = ["citado"];
+const noCumple = (tipo) => TIPOS_OBSERVACION.includes(tipo) || TIPOS_INFORMATIVOS.includes(tipo);
 
 // Copia profunda de los pasos de la plantilla para un hito. El primer paso toma el
 // plazo propio que el hito ya tenía (regla 1 de §5.9); vacío = sin plazo fijo.
@@ -49,7 +53,9 @@ export const calcularFlujo = (item, movimientos = [], { feriados = [], hoy = "" 
     // Cumple el paso el primer movimiento propio posterior al último levantamiento.
     const movimiento = enObservacion
       ? null
-      : validos.find((m, idx) => idx > k && m.pasoClave === p.clave && !TIPOS_OBSERVACION.includes(m.tipo)) || null;
+      : validos.find((m, idx) => idx > k && m.pasoClave === p.clave && !noCumple(m.tipo)) || null;
+    const citaciones = validos.filter((m) => m.pasoClave === p.clave && m.tipo === "citado" && m.fechaCita);
+    const citacion = citaciones[citaciones.length - 1] || null;
 
     let inicio = null;
     if (evento?.tipo === "levantado") {
@@ -64,8 +70,9 @@ export const calcularFlujo = (item, movimientos = [], { feriados = [], hoy = "" 
     let fechaLimite = null;
     if (i === 0 && !evento) fechaLimite = p.fechaLimiteFija || null;
     else if (inicio && dias > 0) fechaLimite = sumar(inicio, dias, p.habiles, feriados);
+    if (citacion && !movimiento) fechaLimite = citacion.fechaCita;
 
-    salida.push({ ...p, estado: "pendiente", inicio, fechaLimite, movimiento, observado: enObservacion });
+    salida.push({ ...p, estado: "pendiente", inicio, fechaLimite, movimiento, citacion, observado: enObservacion });
   });
 
   const ultimoCumplido = salida.reduce((acc, s, i) => (s.movimiento ? i : acc), -1);
@@ -75,7 +82,9 @@ export const calcularFlujo = (item, movimientos = [], { feriados = [], hoy = "" 
 
   const eventosObs = validos.filter((m) => TIPOS_OBSERVACION.includes(m.tipo));
   const ultimoEvento = eventosObs[eventosObs.length - 1] || null;
-  const observado = ultimoEvento?.tipo === "observado";
+  // Registrado el último paso (la respuesta final), el trámite termina aunque quede una observación abierta.
+  const terminado = Boolean(salida[salida.length - 1].movimiento);
+  const observado = ultimoEvento?.tipo === "observado" && !terminado;
   const ciclo = validos.filter((m) => m.tipo === "observado").length;
 
   let actual = ultimoCumplido + 1 < salida.length ? ultimoCumplido + 1 : -1;

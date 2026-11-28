@@ -1807,6 +1807,19 @@ describe("seguimiento por pasos", () => {
     expect(store.listarHistorial({ objeto: "tramite" }).some((h) => h.objetoId === proc.id && h.accion === "archivar")).toBe(true);
   });
 
+  it("el documento final queda en el hito y lo completa, con pasos (como último paso) o sin ellos", () => {
+    const item = ampliacion();
+    const cerrado = store.cerrarConDocumentoFinal(item.id, { archivoId: "res-1", nombre: "Resolución 120-2026.pdf" }, { numero: "RG-120", fecha: "2026-11-20" });
+    expect(cerrado.estado).toBe("Completado");
+    expect(cerrado.documentos.at(-1)).toMatchObject({ archivoId: "res-1", tipoDoc: item.docCumplimiento || "Documento final" });
+    const ultimo = item.pasos.at(-1).clave;
+    expect(store.listarMovimientos(item.id).at(-1)).toMatchObject({ pasoClave: ultimo, numeroDocumento: "RG-120", fecha: "2026-11-20" });
+    expect(() => store.cerrarConDocumentoFinal(item.id, { archivoId: "res-2" })).toThrow("ya está completado");
+
+    const sinPasos = store.listItems("t-001").find((i) => !i.pasos?.length && i.estado === "Pendiente");
+    expect(store.cerrarConDocumentoFinal(sinPasos.id, { archivoId: "doc-9", nombre: "Final.pdf" }).estado).toBe("Completado");
+  });
+
   it("el estado de un hito con pasos no se cambia a mano, y activarPasos copia los de la plantilla a un hito sin ellos", () => {
     const item = ampliacion();
     expect(() => store.updateItem(item.id, { estado: "Completado" })).toThrow("lo determinan sus pasos");
