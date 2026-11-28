@@ -246,9 +246,9 @@ const CONSULTORIA = {
       nombre: "Ejecución del servicio",
       secciones: [
         S("2.3.1", "Entregables y control", [
-          T("2.3.1.1", "Entregable parcial: diagnóstico", ["Informe de diagnóstico", "Aprobación del supervisor"], { dias: 0 }),
-          T("2.3.1.2", "Entregable parcial: estudios básicos", ["Estudios básicos", "Memoria de cálculo"], { dias: 0 }),
-          T("2.3.1.3", "Entregable parcial: diseño preliminar", ["Diseño preliminar", "Planos preliminares"], { dias: 0 }),
+          T("2.3.1.1", "Entregable parcial: diagnóstico", ["Informe de diagnóstico", "Aprobación del supervisor", "Conformidad del entregable"], { dias: 0, cumplimiento: "Conformidad del entregable" }),
+          T("2.3.1.2", "Entregable parcial: estudios básicos", ["Estudios básicos", "Memoria de cálculo", "Conformidad del entregable"], { dias: 0, cumplimiento: "Conformidad del entregable" }),
+          T("2.3.1.3", "Entregable parcial: diseño preliminar", ["Diseño preliminar", "Planos preliminares", "Conformidad del entregable"], { dias: 0, cumplimiento: "Conformidad del entregable" }),
           T("2.3.1.4", "Informe de compatibilidad y consistencia", ["Informe de compatibilidad", "Matriz de observaciones"], { dias: 0 }),
           T("2.3.1.5", "Control de calidad del servicio", ["Protocolo de calidad", "Informe de revisión"], { dias: 0 }),
           T("2.3.1.6", "Levantamiento de observaciones", ["Matriz de observaciones", "Constancia de levantamiento"], { dias: 0 }),
@@ -262,7 +262,7 @@ const CONSULTORIA = {
       nombre: "Entregables y valorizaciones",
       secciones: [
         S("2.4", "Entregable final", [
-          T("2.4.1", "Entregable final: expediente técnico", ["Expediente técnico final", "Memoria descriptiva y de cálculo", "Planos definitivos", "Presupuesto y análisis de precios", "Especificaciones técnicas"], { dias: 0 }),
+          T("2.4.1", "Entregable final: expediente técnico", ["Expediente técnico final", "Memoria descriptiva y de cálculo", "Planos definitivos", "Presupuesto y análisis de precios", "Especificaciones técnicas", "Conformidad del entregable"], { dias: 0, cumplimiento: "Conformidad del entregable" }),
           T("2.4.2", "Entrega de productos en formato digital", ["Archivos digitales", "Índice de entrega", "Cargo de recepción"], { dias: 0 }),
           T("2.4.3", "Informe final del consultor", ["Informe final", "Resumen ejecutivo", "Anexos"], { dias: 0 }),
         ]),

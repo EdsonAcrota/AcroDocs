@@ -84,10 +84,11 @@ const RECEPCION_SERVICIO = [
   paso("acta", "Firmar el acta de recepción", "contratista", "otro", { desde: "conformidad" }),
 ];
 
-// Entregables de una consultoría: se presentan y la entidad los revisa (puede observarlos).
+// Entregables de una consultoría: se presentan y la entidad los revisa (puede observarlos). Se
+// cumplen con la conformidad del entregable (dato de Edson).
 const ENTREGABLE = [
   paso("presentacion", "Presentar el entregable", "contratista", "presentacion"),
-  paso("revision_entidad", "La entidad revisa el entregable", "entidad", "respuesta", { desde: "presentacion" }),
+  paso("revision_entidad", "La entidad revisa y da la conformidad", "entidad", "respuesta", { desde: "presentacion" }),
 ];
 
 const ADICIONAL = [

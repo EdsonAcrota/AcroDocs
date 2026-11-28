@@ -1135,9 +1135,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Informe de diagnóstico",
-        "Aprobación del supervisor"
+        "Aprobación del supervisor",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -1158,9 +1159,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Estudios básicos",
-        "Memoria de cálculo"
+        "Memoria de cálculo",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -1181,9 +1183,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Diseño preliminar",
-        "Planos preliminares"
+        "Planos preliminares",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -1325,9 +1328,10 @@
         "Memoria descriptiva y de cálculo",
         "Planos definitivos",
         "Presupuesto y análisis de precios",
-        "Especificaciones técnicas"
+        "Especificaciones técnicas",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -2592,9 +2596,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Informe de diagnóstico",
-        "Aprobación del supervisor"
+        "Aprobación del supervisor",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -2615,9 +2620,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Estudios básicos",
-        "Memoria de cálculo"
+        "Memoria de cálculo",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -2638,9 +2644,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Diseño preliminar",
-        "Planos preliminares"
+        "Planos preliminares",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -2782,9 +2789,10 @@
         "Memoria descriptiva y de cálculo",
         "Planos definitivos",
         "Presupuesto y análisis de precios",
-        "Especificaciones técnicas"
+        "Especificaciones técnicas",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -4246,9 +4254,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Informe de diagnóstico",
-        "Aprobación del supervisor"
+        "Aprobación del supervisor",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -4269,9 +4278,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Estudios básicos",
-        "Memoria de cálculo"
+        "Memoria de cálculo",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -4292,9 +4302,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Diseño preliminar",
-        "Planos preliminares"
+        "Planos preliminares",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -4436,9 +4447,10 @@
         "Memoria descriptiva y de cálculo",
         "Planos definitivos",
         "Presupuesto y análisis de precios",
-        "Especificaciones técnicas"
+        "Especificaciones técnicas",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -5729,9 +5741,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Informe de diagnóstico",
-        "Aprobación del supervisor"
+        "Aprobación del supervisor",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -5752,9 +5765,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Estudios básicos",
-        "Memoria de cálculo"
+        "Memoria de cálculo",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -5775,9 +5789,10 @@
       "seccionNombre": "Entregables y control",
       "docsRequeridos": [
         "Diseño preliminar",
-        "Planos preliminares"
+        "Planos preliminares",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,
@@ -5919,9 +5934,10 @@
         "Memoria descriptiva y de cálculo",
         "Planos definitivos",
         "Presupuesto y análisis de precios",
-        "Especificaciones técnicas"
+        "Especificaciones técnicas",
+        "Conformidad del entregable"
       ],
-      "docCumplimiento": "",
+      "docCumplimiento": "Conformidad del entregable",
       "plazoDias": 0,
       "plazoBase": "inicio",
       "plazoHabiles": true,

@@ -283,6 +283,43 @@ export const ajustarLiquidacion = (catalogo) => {
   return true;
 };
 
+// Los entregables de consultoría se cumplen con la «Conformidad del entregable» (2026-11-28, dato
+// de Edson). En un catálogo guardado, una sola vez: si el entregable no tiene documento final y su
+// lista sigue como venía, se le agrega la conformidad y queda como documento final (si ya la tenía
+// en la lista, solo se marca); el último paso del camino toma su nombre nuevo si conserva el anterior.
+export const LOTE_ENTREGABLES = "entregables-2026-11-28";
+const DOC_CONFORMIDAD = "Conformidad del entregable";
+const ENTREGABLES_ANTERIOR = {
+  "2.3.1.1": ["Informe de diagnóstico", "Aprobación del supervisor"],
+  "2.3.1.2": ["Estudios básicos", "Memoria de cálculo"],
+  "2.3.1.3": ["Diseño preliminar", "Planos preliminares"],
+  "2.4.1": ["Expediente técnico final", "Memoria descriptiva y de cálculo", "Planos definitivos", "Presupuesto y análisis de precios", "Especificaciones técnicas"],
+};
+const PASO_ENTREGABLE = { clave: "revision_entidad", anterior: "La entidad revisa el entregable", nuevo: "La entidad revisa y da la conformidad" };
+
+export const entregablesConConformidad = (catalogo) => {
+  if (!catalogo || typeof catalogo !== "object") return false;
+  const aplicados = Array.isArray(catalogo.lotesCaminos) ? catalogo.lotesCaminos : [];
+  if (aplicados.includes(LOTE_ENTREGABLES)) return false;
+  recorrerPlantillas(catalogo, ({ tipo, ambito, plantilla }) => {
+    const anterior = ENTREGABLES_ANTERIOR[plantilla.clave];
+    if (tipo !== "hito" || ambito !== "consultoria" || !anterior) return;
+    const docs = Array.isArray(plantilla.docs) ? plantilla.docs : [];
+    if (!plantilla.cumplimiento) {
+      if (docs.includes(DOC_CONFORMIDAD)) plantilla.cumplimiento = DOC_CONFORMIDAD;
+      else if (JSON.stringify(docs) === JSON.stringify(anterior)) {
+        plantilla.docs = [...docs, DOC_CONFORMIDAD];
+        plantilla.cumplimiento = DOC_CONFORMIDAD;
+      }
+    }
+    for (const paso of plantilla.pasos || []) {
+      if (paso.clave === PASO_ENTREGABLE.clave && paso.nombre === PASO_ENTREGABLE.anterior) paso.nombre = PASO_ENTREGABLE.nuevo;
+    }
+  });
+  catalogo.lotesCaminos = [...aplicados, LOTE_ENTREGABLES];
+  return true;
+};
+
 // La nota por defecto de los hitos eventuales decía "Trámite eventual"; "trámite" ya es
 // otra cosa en la app. Se cambia solo si sigue siendo el texto original, tanto en el
 // catálogo como en los hitos ya creados en los contratos.

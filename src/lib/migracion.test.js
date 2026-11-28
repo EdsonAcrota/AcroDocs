@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   migrarV6aV7, USUARIOS_DEMO, aplicarPerfeccionamientoBases, actualizarPerfeccionamientoItems,
   aplicarPrimerPeriodoManual, renombrarNotaEventuales,
-  aplicarCaminosLote1, unirRecepcion, ajustarLiquidacion,
+  aplicarCaminosLote1, unirRecepcion, ajustarLiquidacion, entregablesConConformidad,
 } from "./migracion.js";
 import { catalogoSemilla } from "./catalogo.js";
 import { MATRIZ_INICIAL, ROLES } from "./permisos.js";
@@ -354,5 +354,23 @@ describe("liquidación con resolución", () => {
     expect(obra.pasos.at(-1).nombre).toBe("La entidad emite la resolución de liquidación");
     expect(consultoria).toMatchObject({ docs: ["Mi liquidación"], cumplimiento: "Mi liquidación" });
     expect(ajustarLiquidacion(cat)).toBe(false);
+  });
+});
+
+describe("entregables con conformidad", () => {
+  it("agrega la conformidad como documento final si el entregable sigue como venía y no pisa lo editado", () => {
+    const cat = catalogoSemilla();
+    const { hito: diagnostico } = hitoPorClave(cat.consultoria, "2.3.1.1");
+    Object.assign(diagnostico, { docs: ["Informe de diagnóstico", "Aprobación del supervisor"], cumplimiento: "" });
+    diagnostico.pasos = diagnostico.pasos.map((p) => (p.clave === "revision_entidad" ? { ...p, nombre: "La entidad revisa el entregable" } : p));
+    const { hito: editado } = hitoPorClave(cat.consultoria, "2.3.1.2");
+    Object.assign(editado, { docs: ["Mis estudios"], cumplimiento: "" });
+
+    expect(entregablesConConformidad(cat)).toBe(true);
+    expect(diagnostico.docs.at(-1)).toBe("Conformidad del entregable");
+    expect(diagnostico.cumplimiento).toBe("Conformidad del entregable");
+    expect(diagnostico.pasos.at(-1).nombre).toBe("La entidad revisa y da la conformidad");
+    expect(editado).toMatchObject({ docs: ["Mis estudios"], cumplimiento: "" });
+    expect(entregablesConConformidad(cat)).toBe(false);
   });
 });
