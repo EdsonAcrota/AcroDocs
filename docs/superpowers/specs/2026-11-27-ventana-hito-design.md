@@ -43,8 +43,20 @@ https://claude.ai/artifact/KaWkx967ypZrDG1Dh9arv5
 - Se mantienen al final de la ventana, sin cambios: «Documentos requeridos», «Otros documentos»,
   «Trámites internos» (solo si hay antiguos) y «Catálogo de este hito» (solo con permiso de catálogo).
 
+## Qué hitos tienen camino (decisiones de Edson, 2026-11-27)
+
+- **Con camino** (se derivan al supervisor o a la entidad y vuelve una respuesta): perfeccionamiento,
+  programa de ejecución, valorizaciones, informes mensuales, recepción, liquidación, entregables de
+  consultoría y los eventuales (ampliación, adicional, cambio de personal, consultas, mayores metrados,
+  suspensión, intensificación). Plazos de la supervisión y la entidad «por verificar».
+- **Recepción en un solo hito**: «Recepción de obra» (1.5.1) y «Recepción del servicio» (2.6.1)
+  reemplazan a la solicitud, el informe y el acta; su documento final es el acta de recepción.
+- **Sin camino**: los hitos que no se derivan a nadie (garantías, SCTR, seguros, planes de seguridad y
+  de residuos, control de obra, as-built, archivo…). Se cumplen subiendo su documento: el camino muestra
+  solo «Reunir los documentos» → «Subir el documento final».
+
 ## Fuera de esta etapa
 
-- Cargar los caminos de la norma para los hitos que aún no tienen pasos (perfeccionamiento, recepción,
-  liquidación…), por lotes y «por verificar».
+- Confirmar contra el Reglamento los plazos que quedan «por verificar».
+- Definir el documento final de la liquidación y de los entregables de consultoría.
 - Usar «quién lo tiene» también en la pestaña Trámites, el Expediente y el Panel.
