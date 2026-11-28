@@ -27,7 +27,8 @@ export const usePlegado = (abiertoInicial, recordar) => {
   return [abierto, alternar];
 };
 
-export default function Plegable({ titulo, resumen, abierto = false, recordar, className = "", children }) {
+// `cerrado` (opcional) se muestra en lugar del contenido mientras el cuadro está contraído.
+export default function Plegable({ titulo, resumen, abierto = false, recordar, className = "", cerrado = null, children }) {
   const [esta, alternar] = usePlegado(abierto, recordar);
   return (
     <section className={`plegable${esta ? " abierto" : ""}${className ? ` ${className}` : ""}`}>
@@ -37,6 +38,7 @@ export default function Plegable({ titulo, resumen, abierto = false, recordar, c
         <span className="plegable-flecha" aria-hidden="true" />
       </button>
       <div className="plegable-cuerpo" hidden={!esta}>{children}</div>
+      {!esta && cerrado ? <div className="plegable-cerrado">{cerrado}</div> : null}
     </section>
   );
 }

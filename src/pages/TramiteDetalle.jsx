@@ -18,6 +18,7 @@ import { avanceRequisitos, estadoRequisito, faltantes } from "../lib/requisitos.
 import { colorEstadoHito, colorEstadoContrato, colorDeGrupo, ESTADOS_HITO } from "../lib/estados.js";
 import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
 import { resumenDeTramite } from "../lib/pasosTabla.js";
+import { estadoVisible } from "../lib/camino.js";
 import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, MenuAcciones, Kanban } from "../components/tablero/index.js";
 import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
 import {
@@ -25,7 +26,9 @@ import {
 } from "../lib/archivos.js";
 import HistorialLista from "../components/HistorialLista.jsx";
 import EjecutorForm from "../components/EjecutorForm.jsx";
-import TablaPasos from "../components/TablaPasos.jsx";
+import CaminoTramite from "../components/CaminoTramite.jsx";
+import AhoraHito from "../components/AhoraHito.jsx";
+import QuePaso from "../components/QuePaso.jsx";
 import { BotonVer } from "../components/VisorArchivo.jsx";
 import Plegable from "../components/Plegable.jsx";
 import SubirArchivo, { TomarFoto } from "../components/SubirArchivo.jsx";
@@ -119,6 +122,8 @@ export default function TramiteDetalle() {
   const [vista, setVista] = useState(leerVista);
   const cambiarVista = (nueva) => { setVista(nueva); guardarVista(nueva); };
   const [tareaId, setTareaId] = useState(searchParams.get("tarea") || null);
+  // Hoja «¿Qué pasó?» del hito abierto: null cerrada; "" o una opción ("avanza", "final"…) abierta.
+  const [quePaso, setQuePaso] = useState(null);
   const [subiendo, setSubiendo] = useState("");
   const [errorArchivo, setErrorArchivo] = useState("");
   const [modalEventual, setModalEventual] = useState(false);
@@ -152,6 +157,10 @@ export default function TramiteDetalle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tarea]
   );
+
+  // Flujo del hito abierto (null si no sigue pasos) y cómo se muestra su estado: quién lo tiene.
+  const flujoTarea = useMemo(() => (tarea ? flujoDeItem(tarea.id) : null), [tarea]);
+  const estadoTarea = tarea ? estadoVisible(tarea, flujoTarea) : null;
 
   const hitoPadre = useMemo(
     () => (tarea?.hito_id ? items.find((i) => i.id === tarea.hito_id) || null : null),
@@ -358,6 +367,8 @@ export default function TramiteDetalle() {
   const alternarEtapa = (codigo) => {
     setColapsadas((prev) => prev.includes(codigo) ? prev.filter((c) => c !== codigo) : [...prev, codigo]);
   };
+
+  const verDocumentos = () => document.getElementById("hito-documentos")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const abrirTarea = (t) => {
     setErrorArchivo("");
@@ -1416,7 +1427,7 @@ export default function TramiteDetalle() {
                 <div className="codigo">{tarea.codigo} · {tarea.etapaNombre} / {tarea.seccionNombre}</div>
                 <h3>{tarea.nombre}</h3>
                 <div className="chips">
-                  <span className={`badge ${claseEstado(tarea.estado)}`}>{tarea.estado}</span>
+                  <span className={`badge ${estadoTarea.color}`}>{estadoTarea.texto}</span>
                   <InsigniaClase item={tarea} />
                   {hitoPadre && <button type="button" className="btn mini" onClick={() => abrirTarea(hitoPadre)}>← Hito {hitoPadre.codigo}</button>}
                   {silencioProducido(tarea) && <span className="badge rojo">Silencio positivo</span>}
@@ -1445,38 +1456,8 @@ export default function TramiteDetalle() {
               {errorArchivo && <div className="alerta">{errorArchivo}</div>}
 
               <React.Fragment key={tarea.id}>
-              {/* Un trámite con pasos ya muestra plazo, vencimiento y norma en su tabla de pasos. */}
-              {!tarea.pasos?.length && (
-              <Plegable titulo="Norma y plazos" resumen={textoVencimiento(tarea)} recordar="hito-norma">
-                <div className={`plazo-caja ${estadoVencimiento(tarea)}`}>
-                  <div>
-                    <b>Fecha límite</b>
-                    <strong>{fecha(tarea.fecha_limite)}</strong>
-                    <span>{textoVencimiento(tarea)}</span>
-                  </div>
-                  <div>
-                    <b>Plazo legal</b>
-                    <strong>
-                      {tarea.plazoDias
-                        ? `${tarea.plazoDias} días ${tarea.plazoHabiles ? "hábiles" : "calendario"}`
-                        : tarea.recurrente
-                          ? tarea.frecuencia === "anual"
-                            ? `${tarea.diaLimite} días antes del vencimiento`
-                            : `Día ${tarea.diaLimite} de cada mes`
-                          : "Sin plazo automático"}
-                    </strong>
-                    <span>{tarea.norma || "Configurable"}</span>
-                  </div>
-                  <div>
-                    <b>Se completa con</b>
-                    <strong>{tarea.docCumplimiento || "Marcado manual"}</strong>
-                    <span>{tarea.docsRequeridos?.length || 0} documento(s) en la plantilla</span>
-                  </div>
-                </div>
-              </Plegable>
-              )}
-
-              <TablaPasos item={tarea} permiso={permiso} onCambio={recargar} />
+              <AhoraHito item={tarea} flujo={flujoTarea} hoy={hoyISO()} />
+              <CaminoTramite item={tarea} permiso={permiso} onCambio={recargar} onRegistrar={setQuePaso} onVerDocumentos={verDocumentos} />
 
               {procedimientosDelHito.length > 0 && (
                 <Plegable
@@ -1495,6 +1476,7 @@ export default function TramiteDetalle() {
                 </Plegable>
               )}
 
+              <div id="hito-documentos" />
               <Plegable
                 titulo="Documentos requeridos"
                 resumen={`${avanceRequisitos(tarea).cumplidos}/${avanceRequisitos(tarea).total} completos`}
@@ -1661,6 +1643,9 @@ export default function TramiteDetalle() {
                 </button>
               )}
               <button type="button" className="btn" onClick={() => setTareaId(null)}>Cerrar</button>
+              {tarea.estado !== "Completado" && (permiso.registrar || permiso.subir) && (
+                <button type="button" className="btn primario" onClick={() => setQuePaso("")}>Registrar lo que pasó</button>
+              )}
               {tarea.pasos?.length ? null : permiso.estado && tarea.estado === "Completado" ? (
                 <button
                   type="button"
@@ -1672,7 +1657,7 @@ export default function TramiteDetalle() {
               ) : permiso.estado ? (
                 <button
                   type="button"
-                  className="btn primario"
+                  className="btn"
                   onClick={() => { cambiarItem({ estado: "Completado" }); setTareaId(null); }}
                 >
                   Marcar completado
@@ -1681,6 +1666,10 @@ export default function TramiteDetalle() {
             </div>
           </div>
         </div>
+      )}
+
+      {tarea && quePaso !== null && (
+        <QuePaso item={tarea} permiso={permiso} opcionInicial={quePaso} onCerrar={() => setQuePaso(null)} onCambio={recargar} />
       )}
 
       {proc && (

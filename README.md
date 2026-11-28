@@ -46,7 +46,7 @@ Hay nueve roles. La matriz de permisos se edita en **Configuración → Usuarios
 
 Los **asistentes** (técnico y administrativo) pueden subir documentos y registrar movimientos, pero **no pueden borrar** documentos, hitos ni contratos. Para corregir un archivo equivocado se sube una **nueva versión**: se agrega como un archivo adicional del mismo documento («versión 2», «versión 3»…) y el anterior se queda en la lista, sin reemplazarse ni ocultarse.
 
-En el detalle de cada hito, la información está en **cuadros que se contraen y se expanden** (estado y responsable, norma y plazos, seguimiento por pasos, trámites, documentos requeridos, otros documentos y, al final, el catálogo con sus botones de editar y actualizar). El navegador recuerda cómo dejaste cada cuadro. La tarjeta de alertas del Panel también se contrae.
+En el detalle de cada hito, la información está en **cuadros que se contraen y se expanden** (camino del trámite, documentos requeridos, otros documentos, trámites anteriores y, al final, el catálogo con sus botones de editar y actualizar). El navegador recuerda cómo dejaste cada cuadro. La tarjeta de alertas del Panel también se contrae.
 
 Los permisos son: ver todos los contratos, crear, editar y eliminar contratos, cambiar estado de hitos, agregar hitos, modificar plazos, eliminar hitos, subir, descargar, reemplazar y eliminar documentos, iniciar trámites y registrar movimientos y cargos, corregir movimientos, recibir alertas, editar el catálogo, configurar feriados, gestionar usuarios y descargar respaldos. Los de eliminar aparecen en rojo en la matriz.
 
@@ -123,14 +123,12 @@ Cada contrato indica quién lo ejecuta: **la empresa** o **un consorcio** (nombr
 
 ## Seguimiento por pasos
 
-Un trámite (por ejemplo, la ampliación de plazo) se sigue como una **tabla de pasos** en la ventana de su hito, y los trámites de un contrato se listan en su pestaña **Trámites**. Cada fila trae lo que define la norma: el paso, **quién** lo tiene, el **plazo**, el tipo de día, cuándo **vence** y una **nota** con su base legal:
+Un **hito** es una meta del contrato que se cumple con un **documento final** (el contrato firmado, la resolución de la ampliación…). Su **trámite** es el camino que recorre el expediente hasta que vuelve esa respuesta, y cada parada del camino es un **paso**. La ventana del hito lo muestra así (diseño: `docs/superpowers/specs/2026-11-27-ventana-hito-design.md`):
 
-```text
-Paso                              Quién        Plazo          Día      Vence    N.º de registro
-✔ Asiento de inicio de la causal  Contratista  —              —        —        Asiento 112
-● Presentar la solicitud          Contratista  10             hábiles  28 nov   [Registrar]
-○ Informe de la supervisión       Supervisión  por verificar  —        —        —
-```
+- Arriba, el estado dice **quién lo tiene**: «Con el supervisor», «En la entidad · Asesoría Legal», «Observado: te toca subsanar», «Te toca: …», «Reuniendo documentos» o «Completado», y cuándo vence.
+- La tarjeta **«Lo tiene ahora»** dice desde cuándo, el plazo o la cita y **tu siguiente paso**. En un hito sin pasos muestra la fecha límite, el plazo legal y la norma.
+- **«Camino del trámite»** (se contrae): reunir los documentos → cada paso con su N.º de registro, adjunto, observaciones, subsanaciones y citaciones → subir el documento final. Contraído deja una barra de avance y el paso actual.
+- **«Registrar lo que pasó»** abre la hoja **«¿Qué pasó?»**: lo presentamos o anotamos, respondieron o dieron conformidad, nos observaron, subsanamos, nos citaron (con fecha y hora de la cita, que pasa a ser el vencimiento) o **llegó la respuesta final**. Esta última sube el documento final a los documentos del hito y lo deja **Completado**; si el hito tiene pasos, queda registrado como el último paso.
 
 - Cada paso tiene un **responsable** (contratista, supervisión o entidad), un plazo en días hábiles o calendario y las **alertas** (por ejemplo 5, 3 y 1 días antes).
 - **Registrar un paso pide lo mínimo:** el **N.º de registro** (de mesa de partes, asiento o carta) o la **foto o el archivo** del documento, y con uno basta. La fecha es la de hoy y se puede cambiar, nunca a una fecha futura. El tipo de movimiento lo deduce el sistema del paso. La fecha del registro **arranca el plazo del paso siguiente**.

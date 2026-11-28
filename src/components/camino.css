@@ -1,0 +1,98 @@
+/* Ventana del hito: tarjeta «Lo tiene ahora», «Camino del trámite» y hoja «¿Qué pasó?».
+   Usa las variables de styles.css. */
+
+/* ---------- Lo tiene ahora ---------- */
+.ahora-hito { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radio-tarjeta); padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ahora-etiqueta { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ahora-valor { display: block; margin-top: 2px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.ahora-dato { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.ahora-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.ahora-grid .badge { margin-top: 4px; }
+.ahora-norma { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.ahora-siguiente { border-top: 1px solid var(--line-soft); padding-top: 10px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+
+/* ---------- Camino del trámite ---------- */
+.camino { list-style: none; margin: 4px 0 0; padding: 0; }
+.camino-nodo { display: flex; gap: 12px; }
+.camino-riel { width: 26px; flex: 0 0 26px; display: flex; flex-direction: column; align-items: center; }
+.camino-marca {
+  width: 26px; height: 26px; flex: none; box-sizing: border-box; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid #c9bfab; background: var(--sheet); color: var(--muted); font-size: 13px; font-weight: 700;
+}
+.camino-marca.hecho { background: var(--green-wash); border-color: var(--green-line); color: var(--green); }
+.camino-marca.actual { border: 2px solid var(--blue-deep); }
+.camino-marca.actual::after { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--blue-deep); }
+.camino-marca.saltado { border-style: dashed; border-color: var(--bad); color: var(--red); }
+.camino-marca.falta { background: var(--amber-wash); border-color: var(--amber-line); color: var(--amber); }
+.camino-marca.observado { background: var(--red-wash); border-color: var(--red-line); color: var(--red); }
+.camino-marca.observado::after { content: none; }
+.camino-marca.final { border: 1.5px dashed var(--green); color: var(--green); }
+.camino-linea { flex: 1; width: 2px; margin-top: 4px; min-height: 12px; background: var(--line); }
+.camino-nodo.hecho > .camino-riel .camino-linea { background: var(--green-line); }
+.camino-cuerpo { flex: 1; min-width: 0; padding-bottom: 18px; }
+.camino-nodo:last-child .camino-cuerpo { padding-bottom: 6px; }
+.camino-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 26px; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.camino-nodo.pendiente .camino-titulo, .camino-nodo.saltado .camino-titulo { font-weight: 600; color: var(--ink-2); }
+.camino-meta { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.camino-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.camino-chip { padding: 3px 10px; border-radius: var(--radio-pill); border: 1px solid var(--line); background: var(--sheet-2); font-size: 12px; color: var(--ink-2); }
+.camino-chip.pendiente { background: var(--amber-wash); border-color: var(--amber-line); color: var(--amber); }
+.camino-chip.no-corresponde { background: var(--blue-wash); border-color: var(--blue-line); color: var(--blue-deep); }
+.camino-registro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.camino-registro .codigo-registro { font-family: var(--mono); font-weight: 700; color: var(--ink); }
+.camino-eventos { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--sheet); }
+.camino-evento { display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.camino-punto { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 999px; background: var(--neutro); }
+.camino-punto.observado { background: var(--bad); }
+.camino-punto.levantado { background: var(--ok); }
+.camino-punto.citado { background: var(--info); }
+.camino-anulado { margin-top: 4px; font-size: 12px; color: var(--muted); text-decoration: line-through; }
+.camino-actual { padding: 12px 14px; border: 1.5px solid var(--blue-line); border-radius: 16px; background: var(--sheet); }
+.camino-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.camino-final { padding: 12px 14px; border: 1.5px dashed var(--green-line); border-radius: 16px; background: #f1f8f3; }
+.camino-final .camino-titulo { color: var(--green); }
+.camino .enlace { border: 0; background: transparent; padding: 0; color: var(--blue-deep); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.camino .btn-icono { width: 28px; height: 28px; }
+
+/* Camino contraído: una barra de avance y el paso actual. */
+.plegable-cerrado { padding: 0 14px 14px; }
+.camino-barra { display: flex; gap: 4px; margin-bottom: 8px; }
+.camino-barra span { flex: 1; height: 6px; border-radius: 999px; background: var(--line); }
+.camino-barra .hecho { background: var(--ok); }
+.camino-barra .actual { background: var(--blue-deep); }
+.camino-barra .falta { background: var(--warn); }
+.camino-barra .saltado { background: var(--bad); }
+.camino-resumen { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+
+/* ---------- ¿Qué pasó? ---------- */
+.modal-fondo.encima { z-index: 60; }
+.hoja-que-paso { width: 560px; }
+.hoja-que-paso .modal-cuerpo { padding-bottom: 16px; }
+.que-paso-opciones { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.que-paso-opcion {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--sheet);
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+}
+.que-paso-opcion:hover { border-color: var(--blue-line); }
+.que-paso-opcion[aria-pressed="true"] { border: 2px solid var(--blue-deep); padding: 7px 13px; }
+.que-paso-radio { width: 20px; height: 20px; flex: 0 0 20px; box-sizing: border-box; border: 2px solid #c9bfab; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+.que-paso-opcion[aria-pressed="true"] .que-paso-radio { border-color: var(--blue-deep); }
+.que-paso-opcion[aria-pressed="true"] .que-paso-radio::after { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--blue-deep); }
+.que-paso-texto { display: flex; flex-direction: column; min-width: 0; }
+.que-paso-texto strong { font-size: 15px; }
+.que-paso-texto span { font-size: 13px; color: var(--muted); }
+.hoja-que-paso .registro-minimo { border-width: 1px; border-color: var(--line); margin: 0; }
+.hoja-que-paso .registro-minimo-campos { grid-template-columns: 1fr; }
+
+/* En el celular la hoja sube desde abajo y deja ver la ventana del hito detrás. */
+@media (max-width: 699px) {
+  .modal-fondo.encima { align-items: flex-end; }
+  .modal.hoja-que-paso { height: auto; max-height: 92vh; max-height: 92dvh; border-radius: 24px 24px 0 0; }
+}
+
+@media print {
+  .camino-acciones, .camino .btn-icono { display: none !important; }
+  .camino-nodo { break-inside: avoid; }
+}

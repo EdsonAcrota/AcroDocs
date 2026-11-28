@@ -1,0 +1,17 @@
+/* Registro mínimo de lo que pasó en un trámite (N.º o foto y la fecha). Usa las variables de styles.css. */
+.registro-minimo { background: #fff; border: 2px solid var(--blue); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+.registro-minimo h5 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+.registro-minimo-ayuda { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.registro-minimo-campos { display: grid; grid-template-columns: 1.2fr 1.4fr 1fr; gap: 0 12px; align-items: start; }
+.registro-minimo-cita { grid-column: 1 / -1; }
+.registro-minimo-fila { display: flex; gap: 8px; }
+.registro-minimo-fila input[type="date"] { flex: 1 1 auto; }
+.registro-minimo-fila input[type="time"] { flex: 0 0 120px; }
+.registro-minimo .enlace { border: 0; background: transparent; padding: 0; color: var(--blue); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.registro-minimo-pie { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+@media (max-width: 899px) {
+  .registro-minimo-campos { grid-template-columns: 1fr; }
+}
+@media print {
+  .registro-minimo { display: none !important; }
+}

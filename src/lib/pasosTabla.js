@@ -25,8 +25,9 @@ export const tipoMovimientoDePaso = (paso, accion = null) => {
 
 // Basta el número de registro o el archivo; la fecha es obligatoria y no puede ser futura.
 // Las fechas son cadenas ISO (YYYY-MM-DD), así que se comparan como texto.
-export const validarRegistro = ({ numero, archivo, fecha }, hoy) => {
-  if (!String(numero ?? "").trim() && !archivo) return { ok: false, error: MENSAJES_REGISTRO.sinEvidencia };
+// Con `exigirEvidencia: false` (una citación) basta la fecha.
+export const validarRegistro = ({ numero, archivo, fecha }, hoy, { exigirEvidencia = true } = {}) => {
+  if (exigirEvidencia && !String(numero ?? "").trim() && !archivo) return { ok: false, error: MENSAJES_REGISTRO.sinEvidencia };
   if (!fecha) return { ok: false, error: MENSAJES_REGISTRO.sinFecha };
   if (fecha > hoy) return { ok: false, error: MENSAJES_REGISTRO.fechaFutura };
   return { ok: true, error: "" };
