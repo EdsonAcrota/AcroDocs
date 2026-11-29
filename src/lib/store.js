@@ -18,6 +18,8 @@ import {
   pasoNuevo,
   RESPONSABLES_PASO,
   limpiarDocs,
+  esPeriodoAMano,
+  nombreDePeriodo,
   plantillaDesdeHitoPersonal,
   seccionPara,
   asignarCodigos,
@@ -1716,6 +1718,40 @@ export const agregarPeriodo = (tramiteId, seccionCodigo) => {
     norma: ultimo.norma || "",
     nota: "Mes agregado al expediente.",
   });
+};
+
+// Cambia el número y el mes de un periodo agregado a mano (valorización, informe mensual, SCTR): su
+// nombre, su código (el orden en el expediente) y su fecha límite, que es el día límite de la sección en
+// el mes nuevo. Si tiene pasos, el primero toma esa fecha. Un hito completado no se reabre. El siguiente
+// «+ Agregar» continúa desde el último. No se repite un número que ya usa otro hito del contrato.
+export const cambiarPeriodo = (itemId, { numero, periodo } = {}) => {
+  const data = read();
+  const item = itemEn(data, itemId);
+  exigirEn(data, "agregar", item.tramite_id);
+  if (!esPeriodoAMano(item)) throw new Error("Este hito no es un periodo mensual: no tiene número ni mes que cambiar.");
+  const n = Number(numero);
+  if (!Number.isInteger(n) || n < 1 || n > 999) throw new Error("Escribe un número entero desde 1.");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(periodo || ""))) throw new Error("Elige el mes y el año.");
+  const codigo = `${item.seccionCodigo}.${n}`;
+  const ocupado = data.items.find((i) => i.tramite_id === item.tramite_id && i.id !== item.id && i.codigo === codigo);
+  if (ocupado) throw new Error(`El N.º ${pad2(n)} ya lo tiene «${ocupado.nombre}». Elige otro número.`);
+
+  const antes = item.nombre;
+  const fechaLimite = `${periodo}-${pad2(item.diaLimite || 10)}`;
+  Object.assign(item, { codigo, periodo, nombre: nombreDePeriodo(item.nombre, n, periodo) });
+  if (item.pasos?.length) item.pasos[0].fechaLimiteFija = fechaLimite;
+  item.fecha_limite = fechaLimite;
+  // Un hito completado sigue completado: solo cambian su nombre, su código, su mes y su fecha límite.
+  if (item.estado !== "Completado" && item.pasos?.length) sincronizarItemEn(data, item);
+  anotarHistorial(data, {
+    accion: "editar",
+    objeto: "hito",
+    objetoId: item.id,
+    tramiteId: item.tramite_id,
+    detalle: `«${antes}» pasa a ser «${item.nombre}» (${codigo}).`,
+  });
+  write(data);
+  return clonar(item);
 };
 
 // El SCTR de un contrato nuevo (1.2.11 en obra, 2.2.8 en consultoría) es la sección

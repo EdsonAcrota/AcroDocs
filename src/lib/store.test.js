@@ -1519,6 +1519,26 @@ describe("valorizaciones e informes mensuales agregados de a uno", () => {
     });
     expect(informes().map((i) => i.codigo)).toEqual(["1.3.3.1", "1.3.3.2"]);
   });
+
+  it("cambiarPeriodo cambia el número y el mes (nombre, código y fecha límite) y no repite un número", () => {
+    entrar("gerente");
+    const t = store.createTramite({
+      codigo: "V-CAMBIO", denominacion: "Obra", tipo_objeto: "Obra",
+      fecha_inicio: "2026-11-29", fecha_fin: "2027-06-30", fecha_suscripcion: "2026-11-20",
+    });
+    const primera = store.listItems(t.id).find((i) => i.seccionCodigo === "1.3.2");
+    expect(primera.pasos.length).toBeGreaterThan(0);
+    const cambiada = store.cambiarPeriodo(primera.id, { numero: 1, periodo: "2026-12" });
+    expect(cambiada).toMatchObject({ codigo: "1.3.2.1", nombre: "Valorización 01 — diciembre 2026", periodo: "2026-12", fecha_limite: "2026-12-25" });
+    expect(store.agregarPeriodo(t.id, "1.3.2")).toMatchObject({ codigo: "1.3.2.2", nombre: "Valorización 02 — enero 2027" });
+    expect(() => store.cambiarPeriodo(primera.id, { numero: 2, periodo: "2026-12" })).toThrow("ya lo tiene");
+    const contrato = store.listItems(t.id).find((i) => i.seccionCodigo === "1.1");
+    expect(() => store.cambiarPeriodo(contrato.id, { numero: 1, periodo: "2026-12" })).toThrow("no es un periodo");
+
+    // Un periodo completado no se reabre al cambiarle el mes.
+    store.cerrarConDocumentoFinal(primera.id, { archivoId: "pago-1", nombre: "Pago.pdf" }, { fecha: "2026-12-20" });
+    expect(store.cambiarPeriodo(primera.id, { numero: 1, periodo: "2026-11" })).toMatchObject({ estado: "Completado", nombre: "Valorización 01 — noviembre 2026" });
+  });
 });
 
 describe("catálogo almacenado", () => {

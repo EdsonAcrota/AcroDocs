@@ -100,6 +100,10 @@
 .editar-paso-acciones .ref { margin-right: auto; font-size: 12px; line-height: 1.3; }
 .editar-pasos-catalogo { margin-top: 14px; white-space: normal; }
 
+/* ---------- Cambiar N.º y mes ---------- */
+.periodo-campos { display: grid; grid-template-columns: 84px minmax(0, 1fr) 100px; gap: 8px; }
+.periodo-vista { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+
 /* En el celular la hoja sube desde abajo y deja ver la ventana del hito detrás. */
 @media (max-width: 699px) {
   .modal-fondo.encima { align-items: flex-end; }

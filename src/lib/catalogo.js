@@ -1050,6 +1050,21 @@ export const PERIODOS_A_MANO = {
   "2.3.3": "+ Agregar informe",
 };
 
+export const MESES_DEL_ANIO = MESES;
+
+// ¿Es un periodo mensual que se agrega a mano (valorización, informe mensual, SCTR)? A esos se les
+// puede cambiar el número y el mes.
+export const esPeriodoAMano = (item) =>
+  item?.tipo === "recurrente" && /^\d{4}-\d{2}$/.test(String(item.periodo || "")) && Object.hasOwn(PERIODOS_A_MANO, item.seccionCodigo);
+
+// Nombre de un periodo con otro número y mes: «Valorización 03 — diciembre 2026». Conserva la base del
+// nombre actual (lo que va antes del número).
+export const nombreDePeriodo = (nombreActual, numero, periodo) => {
+  const base = String(nombreActual || "").replace(/\s+\d+\s+—.*$/, "").trim();
+  const [anio, mes] = String(periodo).split("-").map(Number);
+  return `${base} ${pad(numero)} — ${MESES[mes - 1]} ${anio}`;
+};
+
 // Las clases de hito que ve el usuario. En los datos, el hito del expediente trae `tipo`
 // (fijo, recurrente, eventual, opcional o propio); un hito propio que se convirtió en
 // catálogo pasa a la clase de su plantilla.

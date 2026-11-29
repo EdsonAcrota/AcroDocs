@@ -20,7 +20,7 @@ import { repartirEnColumnas, leerVista, guardarVista } from "../lib/tablero.js";
 import { resumenDeTramite } from "../lib/pasosTabla.js";
 import { estadoVisible } from "../lib/camino.js";
 import { GrupoTablero, Tablero, FilaTablero, EstadoCelda, MenuAcciones, Kanban } from "../components/tablero/index.js";
-import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito } from "../lib/catalogo.js";
+import { TIPOS_FIANZA, PERIODOS_A_MANO, CLASES_HITO, catalogoDe, ordenarGrupos, claseDeHito, esPeriodoAMano } from "../lib/catalogo.js";
 import {
   guardarArchivo, descargarArchivo, descargarComoZip, eliminarArchivo, formatearTamano, iconoArchivo,
 } from "../lib/archivos.js";
@@ -30,6 +30,7 @@ import CaminoTramite from "../components/CaminoTramite.jsx";
 import AhoraHito from "../components/AhoraHito.jsx";
 import QuePaso from "../components/QuePaso.jsx";
 import EditarPasos from "../components/EditarPasos.jsx";
+import CambiarPeriodo from "../components/CambiarPeriodo.jsx";
 import { BotonVer } from "../components/VisorArchivo.jsx";
 import Plegable from "../components/Plegable.jsx";
 import SubirArchivo, { TomarFoto } from "../components/SubirArchivo.jsx";
@@ -127,6 +128,8 @@ export default function TramiteDetalle() {
   const [quePaso, setQuePaso] = useState(null);
   // Hoja «Editar pasos»: el id del hito que se edita (solo se muestra mientras ese hito está abierto).
   const [editandoPasos, setEditandoPasos] = useState(null);
+  // Hoja «Cambiar N.º y mes» de una valorización, informe mensual o SCTR: el id del hito.
+  const [cambiandoPeriodo, setCambiandoPeriodo] = useState(null);
   const [subiendo, setSubiendo] = useState("");
   const [errorArchivo, setErrorArchivo] = useState("");
   const [modalEventual, setModalEventual] = useState(false);
@@ -1432,6 +1435,9 @@ export default function TramiteDetalle() {
                 <div className="chips">
                   <span className={`badge ${estadoTarea.color}`}>{estadoTarea.texto}</span>
                   <InsigniaClase item={tarea} />
+                  {permiso.agregar && esPeriodoAMano(tarea) && (
+                    <button type="button" className="btn mini" onClick={() => setCambiandoPeriodo(tarea.id)}>Cambiar N.º y mes</button>
+                  )}
                   {hitoPadre && <button type="button" className="btn mini" onClick={() => abrirTarea(hitoPadre)}>← Hito {hitoPadre.codigo}</button>}
                   {silencioProducido(tarea) && <span className="badge rojo">Silencio positivo</span>}
                   {tarea.fecha_limite && estadoVencimiento(tarea) !== "sin-plazo" && (
@@ -1677,6 +1683,10 @@ export default function TramiteDetalle() {
 
       {tarea && editandoPasos === tarea.id && (
         <EditarPasos item={tarea} permiso={permiso} onCerrar={() => setEditandoPasos(null)} onCambio={recargar} />
+      )}
+
+      {tarea && cambiandoPeriodo === tarea.id && (
+        <CambiarPeriodo item={tarea} onCerrar={() => setCambiandoPeriodo(null)} onCambio={recargar} />
       )}
 
       {proc && (
