@@ -1835,6 +1835,27 @@ describe("seguimiento por pasos", () => {
     expect(store.activarPasos(valorizacion.id).pasos).toHaveLength(3);
     expect(store.flujoDeItem(valorizacion.id).actual).toBe(0);
   });
+
+  it("los pasos de un hito se editan: nombre, quitar, agregar; uno con registros no se quita y el catálogo cambia solo si se pide", () => {
+    const item = ampliacion();
+    store.registrarMovimiento(item.id, { pasoClave: "fin_causal", tipo: "asiento", fecha: "2026-11-10" });
+    const sin = (clave) => item.pasos.filter((p) => p.clave !== clave);
+    expect(() => store.editarPasosHito(item.id, sin("fin_causal"))).toThrow("tiene registros");
+
+    const pasos = sin("opinion_legal").map((p) => (p.clave === "solicitud" ? { ...p, nombre: "Presentar la carta de ampliación" } : p));
+    pasos.push({ nombre: "Notificación de la resolución", responsable: "entidad", plazoDias: 5 });
+    const editado = store.editarPasosHito(item.id, pasos);
+    expect(editado.pasos.find((p) => p.clave === "solicitud").nombre).toBe("Presentar la carta de ampliación");
+    expect(editado.pasos.some((p) => p.clave === "opinion_legal")).toBe(false);
+    expect(editado.pasos.at(-1)).toMatchObject({ nombre: "Notificación de la resolución", responsable: "entidad", tipoRegistro: "respuesta", plazoDias: 5, verificado: true });
+    expect(store.flujoDeItem(item.id).pasos[1].movimiento).toBeTruthy(); // el registro sigue con su paso
+    const delCatalogo = () => store.getCatalogo().eventuales.obra.find((e) => e.clave === "ampliacion").pasos.map((p) => p.nombre);
+    expect(delCatalogo()).toContain("Opinión de asesoría legal");
+
+    store.editarPasosHito(item.id, editado.pasos, { guardarEnCatalogo: true });
+    expect(delCatalogo()).toContain("Notificación de la resolución");
+    expect(delCatalogo()).not.toContain("Opinión de asesoría legal");
+  });
 });
 
 describe("alertas del Panel", () => {

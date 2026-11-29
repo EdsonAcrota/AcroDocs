@@ -5,7 +5,7 @@ import {
 import { filasDePasos } from "../lib/pasosTabla.js";
 import { resumenCamino, nombreDocumentoFinal } from "../lib/camino.js";
 import { estadoRequisito } from "../lib/requisitos.js";
-import { descargarArchivo } from "../lib/archivos.js";
+import { abrirVisor } from "../lib/visor.js";
 import Plegable from "./Plegable.jsx";
 import "./camino.css";
 
@@ -41,8 +41,9 @@ const ETIQUETA_EVENTO = { observado: "Observó", levantado: "Subsanaste" };
 
 // «Camino del trámite» de un hito: reunir los documentos → los pasos con sus registros, observaciones y
 // citaciones → subir el documento final. Contraído deja la barra de avance y el paso actual. Los botones
-// abren la hoja «¿Qué pasó?» con `onRegistrar(opcion)`; `onVerDocumentos` lleva a la lista de documentos.
-export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, onVerDocumentos }) {
+// abren la hoja «¿Qué pasó?» con `onRegistrar(opcion)`; `onVerDocumentos` lleva a la lista de documentos y
+// `onEditarPasos` abre la hoja para agregar, quitar u ordenar los pasos. Los adjuntos se abren en el visor.
+export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, onVerDocumentos, onEditarPasos }) {
   const [error, setError] = useState("");
   const hoy = hoyISO();
   const flujo = flujoDeItem(item.id);
@@ -69,7 +70,7 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
     if (!window.confirm("¿Registrar que la entidad aprobó por silencio positivo? Quedará anotado en el trámite con la fecha del día siguiente al vencimiento.")) return;
     intentar(() => registrarSilencio(item.id));
   };
-  const descargar = (id, nombre) => descargarArchivo(id, nombre).catch((e) => setError(e.message));
+  const ver = (id, nombre) => abrirVisor({ id, nombre });
 
   const requisitos = item.docsRequeridos || [];
   const estados = requisitos.map((req) => ({ req, estado: estadoRequisito(item, req) }));
@@ -170,7 +171,7 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
               {(f.registro || f.archivo) && (
                 <div className="camino-registro">
                   {f.registro && <span>N.º <span className="codigo-registro">{f.registro}</span></span>}
-                  {f.archivo && <button type="button" className="enlace" onClick={() => descargar(f.archivo.id, f.archivo.nombre)}>ver adjunto</button>}
+                  {f.archivo && <button type="button" className="enlace" onClick={() => ver(f.archivo.id, f.archivo.nombre)}>ver adjunto</button>}
                   {permiso.corregir && f.movimientoId && (
                     <button type="button" className="btn-icono peligro" title="Anular registro" aria-label={`Anular el registro de ${f.nombre}`} onClick={() => anular(f)}>×</button>
                   )}
@@ -183,7 +184,7 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
                       <span className={`camino-punto ${m.tipo}`} aria-hidden="true" />
                       <span>
                         <strong>{ETIQUETA_EVENTO[m.tipo] || m.tipo}</strong> · {fecha(m.fecha)} · {registroTexto(m)}
-                        {m.archivoId && <> · <button type="button" className="enlace" onClick={() => descargar(m.archivoId, m.archivoNombre)}>ver</button></>}
+                        {m.archivoId && <> · <button type="button" className="enlace" onClick={() => ver(m.archivoId, m.archivoNombre)}>ver</button></>}
                       </span>
                     </div>
                   ))}
@@ -193,7 +194,7 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
                       <span>
                         <strong>Citó</strong> para el {fecha(f.citacion.fechaCita)}{f.citacion.horaCita ? `, ${f.citacion.horaCita}` : ""}
                         {f.citacion.numeroDocumento ? ` · ${f.citacion.numeroDocumento}` : ""}
-                        {f.citacion.archivoId && <> · <button type="button" className="enlace" onClick={() => descargar(f.citacion.archivoId, f.citacion.archivoNombre)}>ver</button></>}
+                        {f.citacion.archivoId && <> · <button type="button" className="enlace" onClick={() => ver(f.citacion.archivoId, f.citacion.archivoNombre)}>ver</button></>}
                       </span>
                     </div>
                   )}
@@ -237,7 +238,7 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
             {completado && docFinal && (
               <div className="camino-registro">
                 <span>{docFinal.nombre}</span>
-                {permiso.descargar && <button type="button" className="enlace" onClick={() => descargar(docFinal.archivoId, docFinal.nombre)}>descargar</button>}
+                {permiso.descargar && <button type="button" className="enlace" onClick={() => ver(docFinal.archivoId, docFinal.nombre)}>ver</button>}
               </div>
             )}
             {!completado && permiso.subir && (flujo ? permiso.registrar : permiso.estado) && (
@@ -248,6 +249,11 @@ export default function CaminoTramite({ item, permiso, onCambio, onRegistrar, on
           </div>
         </Nodo>
       </ol>
+      {!completado && permiso.agregar && onEditarPasos && (
+        <div className="camino-acciones camino-editar">
+          <button type="button" className="btn mini" onClick={onEditarPasos}>{flujo ? "Editar pasos" : "Agregar pasos"}</button>
+        </div>
+      )}
     </Plegable>
   );
 }

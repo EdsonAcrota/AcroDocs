@@ -29,6 +29,7 @@ import EjecutorForm from "../components/EjecutorForm.jsx";
 import CaminoTramite from "../components/CaminoTramite.jsx";
 import AhoraHito from "../components/AhoraHito.jsx";
 import QuePaso from "../components/QuePaso.jsx";
+import EditarPasos from "../components/EditarPasos.jsx";
 import { BotonVer } from "../components/VisorArchivo.jsx";
 import Plegable from "../components/Plegable.jsx";
 import SubirArchivo, { TomarFoto } from "../components/SubirArchivo.jsx";
@@ -124,6 +125,8 @@ export default function TramiteDetalle() {
   const [tareaId, setTareaId] = useState(searchParams.get("tarea") || null);
   // Hoja «¿Qué pasó?» del hito abierto: null cerrada; "" o una opción ("avanza", "final"…) abierta.
   const [quePaso, setQuePaso] = useState(null);
+  // Hoja «Editar pasos»: el id del hito que se edita (solo se muestra mientras ese hito está abierto).
+  const [editandoPasos, setEditandoPasos] = useState(null);
   const [subiendo, setSubiendo] = useState("");
   const [errorArchivo, setErrorArchivo] = useState("");
   const [modalEventual, setModalEventual] = useState(false);
@@ -1457,7 +1460,7 @@ export default function TramiteDetalle() {
 
               <React.Fragment key={tarea.id}>
               <AhoraHito item={tarea} flujo={flujoTarea} hoy={hoyISO()} />
-              <CaminoTramite item={tarea} permiso={permiso} onCambio={recargar} onRegistrar={setQuePaso} onVerDocumentos={verDocumentos} />
+              <CaminoTramite item={tarea} permiso={permiso} onCambio={recargar} onRegistrar={setQuePaso} onVerDocumentos={verDocumentos} onEditarPasos={() => setEditandoPasos(tarea.id)} />
 
               {procedimientosDelHito.length > 0 && (
                 <Plegable
@@ -1670,6 +1673,10 @@ export default function TramiteDetalle() {
 
       {tarea && quePaso !== null && (
         <QuePaso item={tarea} permiso={permiso} opcionInicial={quePaso} onCerrar={() => setQuePaso(null)} onCambio={recargar} />
+      )}
+
+      {tarea && editandoPasos === tarea.id && (
+        <EditarPasos item={tarea} permiso={permiso} onCerrar={() => setEditandoPasos(null)} onCambio={recargar} />
       )}
 
       {proc && (

@@ -86,10 +86,26 @@
 .hoja-que-paso .registro-minimo { border-width: 1px; border-color: var(--line); margin: 0; }
 .hoja-que-paso .registro-minimo-campos { grid-template-columns: 1fr; }
 
+/* ---------- Editar pasos ---------- */
+.editar-pasos { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.editar-paso { border: 1px solid var(--line); border-radius: 16px; background: var(--sheet); padding: 10px 12px 6px; }
+.editar-paso-cab { display: flex; align-items: center; gap: 10px; }
+.editar-paso-num {
+  flex: 0 0 26px; height: 26px; border-radius: 999px; background: var(--blue-wash); color: var(--blue-deep);
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+}
+.editar-paso-cab input { flex: 1; min-width: 0; font-weight: 600; }
+.editar-paso-fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .6fr) minmax(0, 1.1fr); gap: 8px; margin-top: 8px; }
+.editar-paso-acciones { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 4px; }
+.editar-paso-acciones .ref { margin-right: auto; font-size: 12px; line-height: 1.3; }
+.editar-pasos-catalogo { margin-top: 14px; white-space: normal; }
+
 /* En el celular la hoja sube desde abajo y deja ver la ventana del hito detrás. */
 @media (max-width: 699px) {
   .modal-fondo.encima { align-items: flex-end; }
   .modal.hoja-que-paso { height: auto; max-height: 92vh; max-height: 92dvh; border-radius: 24px 24px 0 0; }
+  .editar-paso-fila { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .editar-paso-fila select:first-child { grid-column: 1 / -1; }
 }
 
 @media print {

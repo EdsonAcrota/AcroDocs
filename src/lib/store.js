@@ -15,6 +15,8 @@ import {
   ubicarPorId,
   aplicarCambiosPlantilla,
   claveUnica,
+  pasoNuevo,
+  RESPONSABLES_PASO,
   limpiarDocs,
   plantillaDesdeHitoPersonal,
   seccionPara,
@@ -2127,6 +2129,84 @@ export const activarPasos = (itemId) => {
     objetoId: item.id,
     tramiteId: item.tramite_id,
     detalle: `Seguimiento por pasos activado en ${item.codigo} — ${item.nombre}.`,
+  });
+  write(data);
+  return clonar(item);
+};
+
+// Edita los pasos del trámite de un hito del contrato: agregar, quitar, ordenar y cambiar nombre, quién
+// lo tiene y plazo. `pasos` es la lista en su orden nuevo: los que traen la `clave` de uno que ya estaba
+// lo conservan (con sus registros); los demás son nuevos. Un paso con registros vigentes no se quita:
+// primero se anulan. El plazo propio del hito sigue en el primer paso. Un plazo escrito aquí lo pone el
+// usuario, así que deja de estar «por verificar». Con `guardarEnCatalogo` el camino pasa también a la
+// plantilla del catálogo (solo para los contratos que se creen después). Sin pasos, el hito vuelve a
+// tener una sola fecha límite.
+const TIPO_REGISTRO_DE = { contratista: "presentacion", supervision: "respuesta", entidad: "respuesta" };
+
+export const editarPasosHito = (itemId, pasos, { guardarEnCatalogo = false } = {}) => {
+  const data = read();
+  const item = itemEn(data, itemId);
+  exigirEn(data, "agregar", item.tramite_id);
+  if (guardarEnCatalogo) exigirEn(data, "catalogo");
+  if (item.estado === "Completado") throw new Error("Un hito completado ya no cambia sus pasos.");
+  const lista = Array.isArray(pasos) ? pasos : [];
+  if (lista.some((p) => !String(p?.nombre ?? "").trim())) throw new Error("Escribe el nombre de cada paso.");
+
+  const anteriores = item.pasos || [];
+  const movimientos = (data.movimientos || []).filter((m) => m.itemId === item.id);
+  const conRegistro = new Set(movimientos.filter((m) => !m.anulado).map((m) => m.pasoClave));
+  const quedan = new Set(lista.map((p) => p.clave).filter(Boolean));
+  const quitado = anteriores.find((p) => !quedan.has(p.clave) && conRegistro.has(p.clave));
+  if (quitado) throw new Error(`«${quitado.nombre}» tiene registros: anúlalos antes de quitar el paso.`);
+
+  // Un paso nuevo no reutiliza la clave de uno quitado, para no heredar sus registros anulados.
+  const usadas = new Set([...anteriores.map((p) => p.clave), ...movimientos.map((m) => m.pasoClave)]);
+  const nuevos = lista.map((crudo) => {
+    const nombre = String(crudo.nombre).trim();
+    const responsable = RESPONSABLES_PASO.includes(crudo.responsable) ? crudo.responsable : "contratista";
+    const plazoDias = Math.max(0, Math.floor(Number(crudo.plazoDias) || 0));
+    const habiles = crudo.habiles !== false;
+    const previo = anteriores.find((p) => p.clave === crudo.clave);
+    if (previo) {
+      const paso = { ...previo, nombre, responsable, plazoDias, habiles };
+      if (responsable !== previo.responsable) Object.assign(paso, { tipoRegistro: TIPO_REGISTRO_DE[responsable], area: "" });
+      if (plazoDias !== (Number(previo.plazoDias) || 0) || habiles !== (previo.habiles !== false)) paso.verificado = plazoDias > 0;
+      return paso;
+    }
+    const clave = claveUnica(nombre, [...usadas]);
+    usadas.add(clave);
+    return { ...pasoNuevo(), clave, nombre, responsable, tipoRegistro: TIPO_REGISTRO_DE[responsable], plazoDias, habiles, verificado: plazoDias > 0 };
+  });
+  // `desde` solo apunta a un paso anterior; si no, el plazo corre desde el paso de antes.
+  const fija = anteriores.length ? anteriores[0].fechaLimiteFija || null : (item.tipo === "eventual" ? null : item.fecha_limite || null);
+  nuevos.forEach((p, i) => {
+    delete p.fechaLimiteFija;
+    if (p.desde && !nuevos.slice(0, i).some((q) => q.clave === p.desde)) p.desde = "";
+  });
+  if (nuevos[0]) nuevos[0].fechaLimiteFija = fija;
+
+  const tramite = data.tramites.find((t) => t.id === item.tramite_id);
+  if (guardarEnCatalogo) {
+    const ubicada = ubicarPlantillaDeItem(data.catalogo, tramite, item);
+    if (!ubicada) throw new Error("Este hito todavía no está en el catálogo: conviértelo primero.");
+    const campos = aplicarCambiosPlantilla(ubicada, { pasos: nuevos.map(({ fechaLimiteFija, ...resto }) => resto) });
+    if (campos.length) {
+      anotarCatalogo(data, "editar", ubicada.plantilla.id, `Plantilla «${ubicada.plantilla.nombre}»: pasos copiados desde ${item.codigo} de ${tramite?.codigo || "un contrato"}.`);
+    }
+  }
+
+  item.pasos = nuevos;
+  if (nuevos.length) sincronizarItemEn(data, item);
+  else {
+    item.estado = "Pendiente";
+    item.fecha_limite = fija || "";
+  }
+  anotarHistorial(data, {
+    accion: "editar",
+    objeto: "hito",
+    objetoId: item.id,
+    tramiteId: item.tramite_id,
+    detalle: `Pasos de ${item.codigo} — ${item.nombre}: ${nuevos.length ? nuevos.map((p) => p.nombre).join(" → ") : "sin pasos"}${guardarEnCatalogo ? " (también en el catálogo)" : ""}.`,
   });
   write(data);
   return clonar(item);
